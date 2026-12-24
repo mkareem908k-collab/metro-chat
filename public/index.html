@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metro Chat - غرف المحطات</title>
+  <style>
+    body { font-family: Tahoma, sans-serif; background: #121212; color: #fff; margin: 0; padding: 20px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 500px; background: #1e1e1e; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+    h2 { text-align: center; margin-top: 0; color: #4caf50; }
+    input, select, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: none; box-sizing: border-box; font-size: 14px; }
+    input, select { background: #2c2c2c; color: #fff; }
+    optgroup { background: #1e1e1e; color: #4caf50; font-weight: bold; }
+    option { background: #2c2c2c; color: #fff; }
+    button { background: #4caf50; color: #fff; font-weight: bold; cursor: pointer; }
+    button:hover { background: #45a049; }
+    #messages { height: 280px; overflow-y: auto; background: #121212; padding: 10px; border-radius: 6px; margin: 10px 0; }
+    .msg { margin-bottom: 8px; padding: 6px 10px; background: #2a2a2a; border-radius: 6px; }
+    .sys { color: #aaa; font-size: 12px; text-align: center; background: none; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Metro Chat</h2>
+
+    <div id="loginBox">
+      <input id="username" placeholder="اسم الموظف..." />
+      <select id="station">
+        <optgroup label="الخط الأول (حلوان - المرج الجديدة)">
+          <option value="حلوان">حلوان</option>
+          <option value="عين حلوان">عين حلوان</option>
+          <option value="جامعة حلوان">جامعة حلوان</option>
+          <option value="وادي حوف">وادي حوف</option>
+          <option value="حدائق حلوان">حدائق حلوان</option>
+          <option value="المعصرة">المعصرة</option>
+          <option value="طرة الأسمنت">طرة الأسمنت</option>
+          <option value="كوتسيكا">كوتسيكا</option>
+          <option value="طرة البلد">طرة البلد</option>
+          <option value="ثكنات المعادي">ثكنات المعادي</option>
+          <option value="المعادي">المعادي</option>
+          <option value="حدائق المعادي">حدائق المعادي</option>
+          <option value="دار السلام">دار السلام</option>
+          <option value="الزهراء">الزهراء</option>
+          <option value="مار جرجس">مار جرجس</option>
+          <option value="الملك الصالح">الملك الصالح</option>
+          <option value="السيدة زينب">السيدة زينب</option>
+          <option value="سعد زغلول">سعد زغلول</option>
+          <option value="أنور السادات">أنور السادات (تبادلية)</option>
+          <option value="جمال عبد الناصر">جمال عبد الناصر (تبادلية)</option>
+          <option value="أحمد عرابي">أحمد عرابي</option>
+          <option value="الشهداء">الشهداء (تبادلية)</option>
+          <option value="غمرة">غمرة</option>
+          <option value="الدمرداش">الدمرداش</option>
+          <option value="منشية الصدر">منشية الصدر</option>
+          <option value="كوبري القبة">كوبري القبة</option>
+          <option value="حمامات القبة">حمامات القبة</option>
+          <option value="سراي القبة">سراي القبة</option>
+          <option value="حدائق الزيتون">حدائق الزيتون</option>
+          <option value="حلمية الزيتون">حلمية الزيتون</option>
+          <option value="المطرية">المطرية</option>
+          <option value="عين شمس">عين شمس</option>
+          <option value="عزبة النخل">عزبة النخل</option>
+          <option value="المرج">المرج</option>
+          <option value="المرج الجديدة">المرج الجديدة</option>
+        </optgroup>
+
+        <optgroup label="الخط الثاني (شبرا الخيمة - المنيب)">
+          <option value="شبرا الخيمة">شبرا الخيمة</option>
+          <option value="كلية الزراعة">كلية الزراعة</option>
+          <option value="المظلات">المظلات</option>
+          <option value="الخلفاوي">الخلفاوي</option>
+          <option value="سانت تريزا">سانت تريزا</option>
+          <option value="روض الفرج">روض الفرج</option>
+          <option value="مسرة">مسرة</option>
+          <option value="الشهداء">الشهداء (تبادلية)</option>
+          <option value="العتبة">العتبة (تبادلية)</option>
+          <option value="محمد نجيب">محمد نجيب</option>
+          <option value="أنور السادات">أنور السادات (تبادلية)</option>
+          <option value="الأوبرا">الأوبرا</option>
+          <option value="الدقي">الدقي</option>
+          <option value="البحوث">البحوث</option>
+          <option value="جامعة القاهرة">جامعة القاهرة (تبادلية)</option>
+          <option value="فيصل">فيصل</option>
+          <option value="الجيزة">الجيزة</option>
+          <option value="أم المصريين">أم المصريين</option>
+          <option value="ساقية مكي">ساقية مكي</option>
+          <option value="المنيب">المنيب</option>
+        </optgroup>
+
+        <optgroup label="الخط الثالث (عدلي منصور - روض الفرج / جامعة القاهرة)">
+          <option value="عدلي منصور">عدلي منصور</option>
+          <option value="الهايكستب">الهايكستب</option>
+          <option value="عمر بن الخطاب">عمر بن الخطاب</option>
+          <option value="قباء">قباء</option>
+          <option value="هشام بركات">هشام بركات</option>
+          <option value="النزهة">النزهة</option>
+          <option value="نادي الشمس">نادي الشمس</option>
+          <option value="ألف مسكن">ألف مسكن</option>
+          <option value="هليوبوليس">هليوبوليس</option>
+          <option value="هارون">هارون</option>
+          <option value="الأهرام">الأهرام</option>
+          <option value="كلية البنات">كلية البنات</option>
+          <option value="الاستاد">الاستاد</option>
+          <option value="أرض المعارض">أرض المعارض</option>
+          <option value="العباسية">العباسية</option>
+          <option value="عبده باشا">عبده باشا</option>
+          <option value="الجيش">الجيش</option>
+          <option value="باب الشعرية">باب الشعرية</option>
+          <option value="العتبة">العتبة (تبادلية)</option>
+          <option value="جمال عبد الناصر">جمال عبد الناصر (تبادلية)</option>
+          <option value="ماسبيرو">ماسبيرو</option>
+          <option value="صفاء حجازي">صفاء حجازي (الزمالك)</option>
+          <option value="الكيت كات">الكيت كات</option>
+          <option value="السودان">السودان</option>
+          <option value="إمبابة">إمبابة</option>
+          <option value="البوهي">البوهي</option>
+          <option value="القومية العربية">القومية العربية</option>
+          <option value="الطريق الدائري">الطريق الدائري</option>
+          <option value="محور روض الفرج">محور روض الفرج</option>
+          <option value="التوفيقية">التوفيقية</option>
+          <option value="وادي النيل">وادي النيل</option>
+          <option value="جامعة الدول العربية">جامعة الدول العربية</option>
+          <option value="بولاق الدكرور">بولاق الدكرور</option>
+          <option value="جامعة القاهرة">جامعة القاهرة (تبادلية)</option>
+        </optgroup>
+      </select>
+      <button onclick="joinStation()">دخول الغرفة</button>
+    </div>
+
+    <div id="chatBox" class="hidden">
+      <div id="roomTitle" style="font-weight:bold; color:#4caf50;"></div>
+      <div id="messages"></div>
+      <input id="msgInput" placeholder="اكتب رسالتك هنا..." onkeypress="if(event.key==='Enter') sendMessage()" />
+      <button onclick="sendMessage()">إرسال</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let currentUser = '';
+    let currentStation = '';
+
+    function joinStation() {
+      currentUser = document.getElementById('username').value.trim();
+      currentStation = document.getElementById('station').value;
+      if (!currentUser) return alert('من فضلك اكتب اسم الموظف');
+
+      socket.emit('joinRoom', { username: currentUser, room: currentStation });
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('chatBox').classList.remove('hidden');
+      document.getElementById('roomTitle').innerText = 'غرفة: محطة ' + currentStation;
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('msgInput');
+      const text = input.value.trim();
+      if (!text) return;
+      socket.emit('chatMessage', { username: currentUser, room: currentStation, text });
+      input.value = '';
+    }
+
+    socket.on('message', (data) => {
+      const box = document.getElementById('messages');
+      const div = document.createElement('div');
+      div.className = data.system ? 'msg sys' : 'msg';
+      div.innerText = data.system ? data.text : `${data.username}: ${data.text}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    });
+  </script>
+</body>
+</html>
