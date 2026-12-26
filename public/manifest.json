@@ -1,10 +1,17 @@
 {
   "name": "Metro Chat Pro",
-  "short_name": "MetroChat",
-  "description": "نظام التواصل والتشغيل لموظفي مترو أنفاق القاهرة",
+  "short_name": "Metro Chat",
+  "description": "منظومة تشغيل وتواصل محطات مترو الأنفاق",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#121212",
   "theme_color": "#4caf50",
-  "orientation": "portrait"
+  "icons": [
+    {
+      "src": "/METRO%20logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
 }
