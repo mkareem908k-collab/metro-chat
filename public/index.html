@@ -2,258 +2,124 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Metro Chat - غرف المحطات</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4caf50" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Metro Chat Enterprise v3.0</title>
   <style>
-    body { font-family: Tahoma, sans-serif; background: #121212; color: #fff; margin: 0; padding: 20px; display: flex; justify-content: center; }
-    .container { width: 100%; max-width: 500px; background: #1e1e1e; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.6); }
-    
-    /* تنسيق اللوجو */
-    .logo-box { text-align: center; margin-bottom: 15px; }
-    .logo-icon {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 60px; height: 60px; background: #4caf50; border-radius: 50%;
-      margin-bottom: 8px; box-shadow: 0 0 12px rgba(76, 175, 80, 0.4);
+    :root {
+      --bg: #121212;
+      --card: #1e1e1e;
+      --input-bg: #2a2a2a;
+      --text: #ffffff;
+      --muted: #a0a0a0;
+      --border: #333333;
+      --primary: #4caf50;
+      --primary-hover: #43a047;
+      --danger: #e53935;
+      --warning: #fb8c00;
+      --info: #1e88e5;
+      --msg-me: #1b3b22;
+      --msg-other: #262626;
     }
+    body.light-mode {
+      --bg: #f0f2f5;
+      --card: #ffffff;
+      --input-bg: #f5f5f5;
+      --text: #1c1e21;
+      --muted: #606770;
+      --border: #dcdcdc;
+      --msg-me: #d9fdd3;
+      --msg-other: #f0f2f5;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 0; height: 100vh; display: flex; justify-content: center; }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-container { width: 100%; max-width: 440px; margin: auto; background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
+    .logo-box { text-align: center; margin-bottom: 18px; }
+    .logo-icon { display: inline-flex; align-items: center; justify-content: center; width: 62px; height: 62px; background: var(--primary); border-radius: 50%; margin-bottom: 8px; }
     .logo-icon svg { width: 34px; height: 34px; fill: #fff; }
-    h2 { text-align: center; margin: 0; color: #4caf50; font-size: 22px; }
-    .subtitle { font-size: 12px; color: #aaa; margin-top: 4px; }
-  
-    input, select, button { width: 100%; padding: 11px; margin: 6px 0; border-radius: 6px; border: none; box-sizing: border-box; font-size: 14px; }
-    input, select { background: #2c2c2c; color: #fff; border: 1px solid #3a3a3a; }
-    input:focus, select:focus { outline: none; border-color: #4caf50; }
-    optgroup { background: #1e1e1e; color: #4caf50; font-weight: bold; }
-    option { background: #2c2c2c; color: #fff; }
-    button { background: #4caf50; color: #fff; font-weight: bold; cursor: pointer; transition: 0.2s; }
-    button:hover { background: #45a049; }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .auth-tabs button { flex: 1; background: var(--input-bg); color: var(--text); border: 1px solid var(--border); padding: 10px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .auth-tabs button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    input, select, button { width: 100%; padding: 11px; margin: 6px 0; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 14px; }
+    button.btn-primary { background: var(--primary); color: #fff; border: none; font-weight: bold; cursor: pointer; }
+    button.btn-primary:hover { background: var(--primary-hover); }
+    .error-msg { color: #ff5252; font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
 
-    #errorMsg { color: #ff5252; font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
+    /* Main App Layout */
+    .app-shell { width: 100%; max-width: 720px; height: 100vh; display: flex; flex-direction: column; background: var(--card); border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--card); gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+    .top-actions { display: flex; gap: 6px; align-items: center; }
+    .icon-btn { width: auto; padding: 6px 10px; margin: 0; font-size: 13px; cursor: pointer; background: var(--input-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
+    .icon-btn.danger { background: var(--danger); color: #fff; border: none; }
+    .icon-btn.info { background: var(--info); color: #fff; border: none; }
 
-    /* تنسيق الغرفة والرسائل */
-    .room-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 10px; }
-    #roomTitle { font-weight: bold; color: #4caf50; font-size: 15px; }
-    .logout-btn { width: auto; padding: 6px 12px; font-size: 12px; background: #d32f2f; margin: 0; }
-    .logout-btn:hover { background: #b71c1c; }
+    /* Controls Bar */
+    .controls-bar { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); align-items: center; flex-wrap: wrap; background: var(--bg); }
+    .controls-bar select, .controls-bar input { margin: 0; padding: 7px 10px; font-size: 13px; width: auto; flex: 1; min-width: 120px; }
+    .online-badge { font-size: 12px; color: var(--primary); font-weight: bold; white-space: nowrap; }
 
-    #messages { height: 300px; overflow-y: auto; background: #121212; padding: 10px; border-radius: 8px; margin: 10px 0; }
-    .msg { margin-bottom: 8px; padding: 8px 12px; background: #2a2a2a; border-radius: 8px; border-right: 3px solid #4caf50; }
-    .msg-header { display: flex; justify-content: space-between; font-size: 12px; color: #4caf50; font-weight: bold; margin-bottom: 4px; }
-    .msg-time { color: #888; font-weight: normal; font-size: 11px; }
-    .msg-text { font-size: 14px; color: #eee; word-wrap: break-word; }
-    .empty-msg { color: #777; text-align: center; font-size: 13px; margin-top: 20px; }
-    .hidden { display: none; }
+    /* Filter Chips */
+    .filters { display: flex; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .chip { width: auto; margin: 0; padding: 4px 10px; border-radius: 20px; font-size: 12px; cursor: pointer; background: var(--input-bg); border: 1px solid var(--border); white-space: nowrap; }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Messages */
+    .messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 85%; padding: 10px 12px; border-radius: 12px; background: var(--msg-other); border: 1px solid var(--border); align-self: flex-start; position: relative; }
+    .msg.me { background: var(--msg-me); align-self: flex-end; }
+    .msg.emergency { border: 2px solid var(--danger); background: rgba(229, 57, 53, 0.16); max-width: 96%; align-self: stretch; }
+    .msg.broadcast { border: 2px solid var(--info); background: rgba(30, 136, 229, 0.16); max-width: 96%; align-self: stretch; }
+    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; margin-bottom: 4px; color: var(--muted); }
+    .sender-name { font-weight: bold; color: var(--primary); }
+    .role-badge { background: var(--info); color: #fff; padding: 1px 6px; border-radius: 10px; font-size: 10px; margin-right: 4px; }
+    .reply-quote { background: rgba(0,0,0,0.2); border-right: 3px solid var(--primary); padding: 4px 8px; font-size: 12px; border-radius: 4px; margin-bottom: 6px; }
+    .msg-text { font-size: 14px; line-height: 1.45; word-wrap: break-word; }
+    .msg-media img { max-width: 100%; border-radius: 8px; margin-top: 6px; cursor: pointer; }
+    .msg-media audio { width: 100%; margin-top: 6px; height: 34px; }
+    .msg-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 11px; color: var(--muted); gap: 8px; }
+    .msg-actions button { width: auto; padding: 2px 6px; margin: 0 2px; font-size: 11px; border-radius: 4px; cursor: pointer; background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .status-tag { padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; color: #fff; }
+    .status-pending { background: var(--danger); }
+    .status-in_progress { background: var(--warning); }
+    .status-resolved { background: var(--primary); }
+
+    /* Typing & Reply Bar */
+    .typing-bar { font-size: 12px; color: var(--primary); padding: 2px 14px; min-height: 18px; }
+    .reply-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: var(--input-bg); border-top: 1px solid var(--border); font-size: 12px; }
+
+    /* Composer */
+    .composer { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--border); background: var(--card); align-items: center; }
+    .composer input[type="text"] { flex: 1; margin: 0; }
+    .composer button { width: auto; margin: 0; padding: 10px 12px; cursor: pointer; border-radius: 8px; }
+
+    /* Modals */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; justify-content: center; align-items: center; padding: 12px; z-index: 99; }
+    .modal { width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
+    .stat-card { background: var(--input-bg); padding: 12px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
+    .stat-num { font-size: 22px; font-weight: bold; color: var(--primary); }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid var(--border); padding: 6px; text-align: right; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- اللوجو -->
+
+  <!-- شاشة تسجيل الدخول / إنشاء حساب -->
+  <div id="authScreen" class="auth-container">
     <div class="logo-box">
       <div class="logo-icon">
-        <svg viewBox="0 0 24 24">
-          <path d="M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-6H6V6h5v5zm2 0V6h5v5h-5zm3.5 6c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
-        </svg>
+        <svg viewBox="0 0 24 24"><path d="M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h12v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-4-4-8-4zm-4.5 14c-.83 0-1.5-.67-1.5-1.5S6.67 13 7.5 13s1.5.67 1.5 1.5S8.33 16 7.5 16zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-5H6V7h12v4z"/></svg>
       </div>
-      <h2>Metro Chat</h2>
-      <div class="subtitle">نظام التواصل الداخلي لمحطات مترو القاهرة</div>
+      <h2 style="margin:0; color:var(--primary)">Metro Chat Pro</h2>
+      <div style="font-size:12px; color:var(--muted); margin-top:4px;">منظومة تشغيل وتواصل محطات مترو الأنفاق v3.0</div>
     </div>
 
-    <!-- شاشة الدخول -->
-    <div id="loginBox">
-      <input id="username" placeholder="اسم الموظف..." />
-      <input id="accessCode" type="password" placeholder="كود دخول الموظفين السري..." />
-      <select id="station">
-        <optgroup label="الخط الأول (حلوان - المرج الجديدة)">
-          <option value="حلوان">حلوان</option>
-          <option value="عين حلوان">عين حلوان</option>
-          <option value="جامعة حلوان">جامعة حلوان</option>
-          <option value="وادي حوف">وادي حوف</option>
-          <option value="حدائق حلوان">حدائق حلوان</option>
-          <option value="المعصرة">المعصرة</option>
-          <option value="طرة الأسمنت">طرة الأسمنت</option>
-          <option value="كوتسيكا">كوتسيكا</option>
-          <option value="طرة البلد">طرة البلد</option>
-          <option value="ثكنات المعادي">ثكنات المعادي</option>
-          <option value="المعادي">المعادي</option>
-          <option value="حدائق المعادي">حدائق المعادي</option>
-          <option value="دار السلام">دار السلام</option>
-          <option value="الزهراء">الزهراء</option>
-          <option value="مار جرجس">مار جرجس</option>
-          <option value="الملك الصالح">الملك الصالح</option>
-          <option value="السيدة زينب">السيدة زينب</option>
-          <option value="سعد زغلول">سعد زغلول</option>
-          <option value="أنور السادات">أنور السادات (تبادلية)</option>
-          <option value="جمال عبد الناصر">جمال عبد الناصر (تبادلية)</option>
-          <option value="أحمد عرابي">أحمد عرابي</option>
-          <option value="الشهداء">الشهداء (تبادلية)</option>
-          <option value="غمرة">غمرة</option>
-          <option value="الدمرداش">الدمرداش</option>
-          <option value="منشية الصدر">منشية الصدر</option>
-          <option value="كوبري القبة">كوبري القبة</option>
-          <option value="حمامات القبة">حمامات القبة</option>
-          <option value="سراي القبة">سراي القبة</option>
-          <option value="حدائق الزيتون">حدائق الزيتون</option>
-          <option value="حلمية الزيتون">حلمية الزيتون</option>
-          <option value="المطرية">المطرية</option>
-          <option value="عين شمس">عين شمس</option>
-          <option value="عزبة النخل">عزبة النخل</option>
-          <option value="المرج">المرج</option>
-          <option value="المرج الجديدة">المرج الجديدة</option>
-        </optgroup>
-
-        <optgroup label="الخط الثاني (شبرا الخيمة - المنيب)">
-          <option value="شبرا الخيمة">شبرا الخيمة</option>
-          <option value="كلية الزراعة">كلية الزراعة</option>
-          <option value="المظلات">المظلات</option>
-          <option value="الخلفاوي">الخلفاوي</option>
-          <option value="سانت تريزا">سانت تريزا</option>
-          <option value="روض الفرج">روض الفرج</option>
-          <option value="مسرة">مسرة</option>
-          <option value="الشهداء">الشهداء (تبادلية)</option>
-          <option value="العتبة">العتبة (تبادلية)</option>
-          <option value="محمد نجيب">محمد نجيب</option>
-          <option value="أنور السادات">أنور السادات (تبادلية)</option>
-          <option value="الأوبرا">الأوبرا</option>
-          <option value="الدقي">الدقي</option>
-          <option value="البحوث">البحوث</option>
-          <option value="جامعة القاهرة">جامعة القاهرة (تبادلية)</option>
-          <option value="فيصل">فيصل</option>
-          <option value="الجيزة">الجيزة</option>
-          <option value="أم المصريين">أم المصريين</option>
-          <option value="ساقية مكي">ساقية مكي</option>
-          <option value="المنيب">المنيب</option>
-        </optgroup>
-
-        <optgroup label="الخط الثالث (عدلي منصور - روض الفرج / جامعة القاهرة)">
-          <option value="عدلي منصور">عدلي منصور</option>
-          <option value="الهايكستب">الهايكستب</option>
-          <option value="عمر بن الخطاب">عمر بن الخطاب</option>
-          <option value="قباء">قباء</option>
-          <option value="هشام بركات">هشام بركات</option>
-          <option value="النزهة">النزهة</option>
-          <option value="نادي الشمس">نادي الشمس</option>
-          <option value="ألف مسكن">ألف مسكن</option>
-          <option value="هليوبوليس">هليوبوليس</option>
-          <option value="هارون">هارون</option>
-          <option value="الأهرام">الأهرام</option>
-          <option value="كلية البنات">كلية البنات</option>
-          <option value="الاستاد">الاستاد</option>
-          <option value="أرض المعارض">أرض المعارض</option>
-          <option value="العباسية">العباسية</option>
-          <option value="عبده باشا">عبده باشا</option>
-          <option value="الجيش">الجيش</option>
-          <option value="باب الشعرية">باب الشعرية</option>
-          <option value="العتبة">العتبة (تبادلية)</option>
-          <option value="جمال عبد الناصر">جمال عبد الناصر (تبادلية)</option>
-          <option value="ماسبيرو">ماسبيرو</option>
-          <option value="صفاء حجازي">صفاء حجازي (الزمالك)</option>
-          <option value="الكيت كات">الكيت كات</option>
-          <option value="السودان">السودان</option>
-          <option value="إمبابة">إمبابة</option>
-          <option value="البوهي">البوهي</option>
-          <option value="القومية العربية">القومية العربية</option>
-          <option value="الطريق الدائري">الطريق الدائري</option>
-          <option value="محور روض الفرج">محور روض الفرج</option>
-          <option value="التوفيقية">التوفيقية</option>
-          <option value="وادي النيل">وادي النيل</option>
-          <option value="جامعة الدول العربية">جامعة الدول العربية</option>
-          <option value="بولاق الدكرور">بولاق الدكرور</option>
-          <option value="جامعة القاهرة">جامعة القاهرة (تبادلية)</option>
-        </optgroup>
-      </select>
-      <div id="errorMsg"></div>
-      <button onclick="joinStation()">دخول الغرفة</button>
-    </div>
-
-    <!-- شاشة الشات -->
-    <div id="chatBox" class="hidden">
-      <div class="room-header">
-        <div id="roomTitle"></div>
-        <button class="logout-btn" onclick="location.reload()">تغيير المحطة</button>
-      </div>
-      <div id="messages"></div>
-      <input id="msgInput" placeholder="اكتب رسالتك هنا..." onkeypress="if(event.key==='Enter') sendMessage()" />
-      <button onclick="sendMessage()">إرسال</button>
-    </div>
-  </div>
-
-  <script src="/socket.io/socket.io.js"></script>
-  <script>
-    const socket = io();
-    let currentUser = '';
-    let currentStation = '';
-
-    function joinStation() {
-      const username = document.getElementById('username').value.trim();
-      const station = document.getElementById('station').value;
-      const accessCode = document.getElementById('accessCode').value.trim();
-      const errorDiv = document.getElementById('errorMsg');
-
-      errorDiv.innerText = '';
-      if (!username) {
-        errorDiv.innerText = 'من فضلك اكتب اسم الموظف';
-        return;
-      }
-      if (!accessCode) {
-        errorDiv.innerText = 'من فضلك اكتب كود دخول الموظفين';
-        return;
-      }
-
-      socket.emit('joinRoom', { username, station, accessCode });
-    }
-
-    // لو كود الدخول غلط
-    socket.on('authError', (msg) => {
-      document.getElementById('errorMsg').innerText = msg;
-    });
-
-    // لو كود الدخول صح
-    socket.on('joinSuccess', ({ station, username, history }) => {
-      currentUser = username;
-      currentStation = station;
-
-      document.getElementById('loginBox').classList.add('hidden');
-      document.getElementById('chatBox').classList.remove('hidden');
-      document.getElementById('roomTitle').innerText = 'غرفة محطة: ' + station;
-
-      const box = document.getElementById('messages');
-      box.innerHTML = '';
-
-      if (!history || history.length === 0) {
-        box.innerHTML = '<div class="empty-msg">لا توجد رسائل سابقة في هذه المحطة بعد</div>';
-      } else {
-        history.forEach((msg) => appendMessage(msg));
-      }
-    });
-
-    function sendMessage() {
-      const input = document.getElementById('msgInput');
-      const text = input.value.trim();
-      if (!text) return;
-      socket.emit('chatMessage', text);
-      input.value = '';
-    }
-
-    // استقبال رسالة جديدة
-    socket.on('message', (msg) => {
-      const emptyMsg = document.querySelector('.empty-msg');
-      if (emptyMsg) emptyMsg.remove();
-      appendMessage(msg);
-    });
-
-    function appendMessage(msg) {
-      const box = document.getElementById('messages');
-      const div = document.createElement('div');
-      div.className = 'msg';
-      div.innerHTML = `
-        <div class="msg-header">
-          <span>${msg.user}</span>
-          <span class="msg-time">${msg.time || ''}</span>
-        </div>
-        <div class="msg-text">${msg.text}</div>
-      `;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-  </script>
-</body>
-</html>
+    <div class="auth-tabs">
+      <button id="tabLogin" class="active" onclick="switchAuthTab('login')">تسجيل الدخول</button>
