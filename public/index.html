@@ -123,3 +123,476 @@
 
     <div class="auth-tabs">
       <button id="tabLogin" class="active" onclick="switchAuthTab('login')">تسجيل الدخول</button>
+      <button id="tabRegister" onclick="switchAuthTab('register')">حساب موظف جديد</button>
+    </div>
+
+    <div id="loginForm">
+      <input id="loginUsername" type="text" placeholder="اسم المستخدم (Username)" />
+      <input id="loginPassword" type="password" placeholder="كلمة المرور" />
+      <button class="btn-primary" onclick="doLogin()">دخول</button>
+    </div>
+
+    <div id="registerForm" class="hidden">
+      <input id="regName" type="text" placeholder="الاسم بالكامل" />
+      <input id="regUsername" type="text" placeholder="اسم المستخدم (بالإنجليزية)" />
+      <input id="regPassword" type="password" placeholder="كلمة المرور (4 أحرف فأكثر)" />
+      <select id="regStation"></select>
+      <input id="regCode" type="password" placeholder="كود التفعيل (METRO2026 أو ADMIN2026)" />
+      <button class="btn-primary" onclick="doRegister()">إنشاء الحساب والدخول</button>
+    </div>
+
+    <div id="authError" class="error-msg"></div>
+  </div>
+
+  <!-- الواجهة الرئيسية -->
+  <div id="appShell" class="app-shell hidden">
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <div style="font-weight:bold; font-size:14px;">Metro Chat <span id="userRoleLabel" style="font-size:11px; color:var(--primary);"></span></div>
+          <div style="font-size:11px; color:var(--muted);">محطتك الأساسية: <span id="myHomeStationLabel"></span></div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="adminBtn" class="icon-btn info hidden" onclick="openAdminModal()">⚙️ لوحة المشرف</button>
+        <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
+        <button class="icon-btn" onclick="logout()">خروج</button>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <select id="stationSelect" onchange="changeStation()"></select>
+      <input id="searchInput" type="text" placeholder="🔍 بحث في الرسائل..." oninput="renderMessages()" />
+      <div class="online-badge">🟢 متصل: <span id="onlineCount">0</span></div>
+    </div>
+
+    <div class="filters">
+      <button class="chip active" onclick="setFilter('all', this)">الكل</button>
+      <button class="chip" onclick="setFilter('emergency', this)">🚨 الطوارئ فقط</button>
+      <button class="chip" onclick="setFilter('today', this)">📅 اليوم فقط</button>
+      <button class="chip" onclick="setFilter('media', this)">📷 الصور فقط</button>
+      <button class="chip" id="broadcastBtn" style="background:var(--info); color:#fff;" onclick="sendBroadcast()">📢 إعلان عام</button>
+    </div>
+
+    <div id="messagesList" class="messages"></div>
+
+    <div id="typingBar" class="typing-bar"></div>
+    <div id="replyBar" class="reply-bar hidden">
+      <span>رداً على <b id="replyToName"></b>: <span id="replyToPreview"></span></span>
+      <button class="icon-btn" onclick="cancelReply()">✕</button>
+    </div>
+
+    <div class="composer">
+      <button class="icon-btn danger" title="بلاغ طوارئ" onclick="sendEmergency()">🚨</button>
+      <button class="icon-btn" title="إرفاق صورة" onclick="document.getElementById('imageInput').click()">📷</button>
+      <input id="imageInput" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+      <button id="voiceBtn" class="icon-btn" title="تسجيل صوتي" onclick="toggleVoiceRecord()">🎤</button>
+      <input id="msgInput" type="text" placeholder="اكتب رسالتك..." onkeydown="handleTypingKey(event)" />
+      <button class="btn-primary" style="width:auto;" onclick="sendNormalMessage()">إرسال</button>
+    </div>
+  </div>
+
+  <!-- نافذة لوحة تحكم المشرف -->
+  <div id="adminModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0; color:var(--info)">⚙️ لوحة تحكم المشرف والأمان</h3>
+        <button class="icon-btn" onclick="closeAdminModal()">إغلاق ✕</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-num" id="statUsers">0</div><div>إجمالي الموظفين</div></div>
+        <div class="stat-card"><div class="stat-num" id="statToday">0</div><div>رسائل اليوم</div></div>
+        <div class="stat-card"><div class="stat-num" id="statEmerg">0</div><div>بلاغات الطوارئ</div></div>
+        <div class="stat-card"><div class="stat-num" id="statOnline">0</div><div>متصلون الآن</div></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button class="icon-btn info" onclick="exportCSV()">📥 تصدير تقرير المحطة (CSV/Excel)</button>
+        <button class="icon-btn" onclick="window.print()">🖨️ طباعة / PDF</button>
+      </div>
+      <h4>إدارة الموظفين</h4>
+      <div class="table-wrap"><table id="usersTable"><thead><tr><th>الاسم</th><th>المحطة</th><th>الدور</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody></tbody></table></div>
+      <h4 style="margin-top:16px;">سجل الأحداث الأمني (Audit Log)</h4>
+      <div class="table-wrap"><table id="auditTable"><thead><tr><th>الحدث</th><th>المستخدم</th><th>التفاصيل</th><th>الوقت</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const STATIONS = [
+      { group: 'الخط الأول', items: ['حلوان', 'المعادي', 'السادات', 'الشهداء', 'المرج الجديدة'] },
+      { group: 'الخط الثاني', items: ['المنيب', 'الجيزة', 'الدقي', 'رمسيس (الشهداء)', 'شبرا الخيمة'] },
+      { group: 'الخط الثالث', items: ['عدلي منصور', 'مصر الجديدة', 'العباسية', 'العتبة', 'روض الفرج'] }
+    ];
+
+    let token = localStorage.getItem('metro_token') || null;
+    let currentUser = null;
+    let currentStation = 'حلوان';
+    let socket = null;
+    let allMessages = [];
+    let currentFilter = 'all';
+    let replyTo = null;
+    let typingTimeout = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+
+    function populateStations(selectId) {
+      const sel = document.getElementById(selectId);
+      sel.innerHTML = '';
+      STATIONS.forEach(g => {
+        const og = document.createElement('optgroup');
+        og.label = g.group;
+        g.items.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s;
+          opt.textContent = s;
+          og.appendChild(opt);
+        });
+        sel.appendChild(og);
+      });
+    }
+    populateStations('regStation');
+    populateStations('stationSelect');
+
+    function playBeep(isEmergency = false) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isEmergency ? 'sawtooth' : 'sine';
+        osc.frequency.value = isEmergency ? 880 : 520;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, isEmergency ? 450 : 180);
+      } catch (e) {}
+    }
+
+    function switchAuthTab(tab) {
+      document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+      document.getElementById('tabRegister').classList.toggle('active', tab === 'register');
+      document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('registerForm').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('authError').textContent = '';
+    }
+
+    async function doLogin() {
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const res = await fetch('/api/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) return document.getElementById('authError').textContent = data.error;
+      token = data.token;
+      localStorage.setItem('metro_token', token);
+      initApp(data.user);
+    }
+
+    async function doRegister() {
+      const body = {
+        name: document.getElementById('regName').value.trim(),
+        username: document.getElementById('regUsername').value.trim(),
+        password: document.getElementById('regPassword').value,
+        homeStation: document.getElementById('regStation').value,
+        accessCode: document.getElementById('regCode').value.trim()
+      };
+      const res = await fetch('/api/register', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) return document.getElementById('authError').textContent = data.error;
+      token = data.token;
+      localStorage.setItem('metro_token', token);
+      initApp(data.user);
+    }
+
+    function logout() {
+      localStorage.removeItem('metro_token');
+      location.reload();
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('light-mode');
+    }
+
+    async function checkSession() {
+      if (!token) return;
+      const res = await fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) { localStorage.removeItem('metro_token'); token = null; return; }
+      const data = await res.json();
+      initApp(data.user);
+    }
+
+    function initApp(user) {
+      currentUser = user;
+      currentStation = user.homeStation;
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('myHomeStationLabel').textContent = user.homeStation;
+      document.getElementById('stationSelect').value = user.homeStation;
+      document.getElementById('userRoleLabel').textContent = user.role === 'admin' ? '(مشرف)' : '(موظف)';
+      document.getElementById('adminBtn').classList.toggle('hidden', user.role !== 'admin');
+      document.getElementById('broadcastBtn').classList.toggle('hidden', user.role !== 'admin');
+
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+
+      socket = io({ auth: { token } });
+      socket.on('connect', () => {
+        socket.emit('join_station', { station: currentStation });
+      });
+      socket.on('load_messages', (msgs) => { allMessages = msgs; renderMessages(); scrollToBottom(); });
+      socket.on('new_message', (msg) => {
+        if (msg.station === currentStation || msg.type === 'emergency' || msg.type === 'broadcast') {
+          allMessages.push(msg);
+          renderMessages();
+          scrollToBottom();
+        }
+        const isMyMsg = msg.username === currentUser.username;
+        const isRelevant = (msg.station === currentUser.homeStation) || msg.type === 'emergency' || msg.type === 'broadcast';
+        if (!isMyMsg && isRelevant) {
+          playBeep(msg.type === 'emergency');
+          if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+            new Notification(msg.type === 'emergency' ? `🚨 طوارئ - ${msg.station}` : `Metro Chat (${msg.station})`, { body: msg.senderName + ': ' + msg.text });
+          }
+        }
+      });
+      socket.on('message_deleted', ({ messageId }) => {
+        allMessages = allMessages.filter(m => m.id !== messageId);
+        renderMessages();
+      });
+      socket.on('alert_status_updated', ({ messageId, status }) => {
+        const m = allMessages.find(x => x.id === messageId);
+        if (m) { m.status = status; renderMessages(); }
+      });
+      socket.on('online_users', ({ count }) => {
+        document.getElementById('onlineCount').textContent = count;
+      });
+      socket.on('user_typing', ({ name, isTyping }) => {
+        document.getElementById('typingBar').textContent = isTyping ? `${name} يكتب الآن...` : '';
+      });
+      socket.on('error_notice', (txt) => alert(txt));
+    }
+
+    function changeStation() {
+      currentStation = document.getElementById('stationSelect').value;
+      if (socket) socket.emit('join_station', { station: currentStation });
+    }
+
+    function setFilter(f, btn) {
+      currentFilter = f;
+      document.querySelectorAll('.filters .chip').forEach(c => c.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderMessages();
+    }
+
+    function renderMessages() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const todayISO = new Date().toISOString().split('T')[0];
+      const box = document.getElementById('messagesList');
+      box.innerHTML = '';
+
+      allMessages.forEach(m => {
+        if (currentFilter === 'emergency' && m.type !== 'emergency') return;
+        if (currentFilter === 'today' && m.dateISO !== todayISO) return;
+        if (currentFilter === 'media' && m.mediaType !== 'image') return;
+        if (q && !(m.text || '').toLowerCase().includes(q) && !(m.senderName || '').toLowerCase().includes(q)) return;
+
+        const div = document.createElement('div');
+        div.className = 'msg' + (m.username === currentUser.username ? ' me' : '') + (m.type === 'emergency' ? ' emergency' : '') + (m.type === 'broadcast' ? ' broadcast' : '');
+
+        const statusLabels = { pending: 'قيد الانتظار', in_progress: 'جاري الحل', resolved: 'تم الحل' };
+        let statusHtml = '';
+        if (m.type === 'emergency') {
+          statusHtml = `<span class="status-tag status-${m.status}">${statusLabels[m.status] || 'طوارئ'}</span>`;
+          if (currentUser.role === 'admin') {
+            statusHtml += ` <select style="width:auto; padding:2px; font-size:11px; margin:0;" onchange="updateStatus(${m.id}, this.value)">
+              <option value="pending" ${m.status==='pending'?'selected':''}>انتظار</option>
+              <option value="in_progress" ${m.status==='in_progress'?'selected':''}>جاري الحل</option>
+              <option value="resolved" ${m.status==='resolved'?'selected':''}>تم الحل</option>
+            </select>`;
+          }
+        }
+
+        const mediaHtml = m.mediaType === 'image' ? `<div class="msg-media"><img src="${m.mediaData}" onclick="window.open('${m.mediaData}')" /></div>`
+          : m.mediaType === 'audio' ? `<div class="msg-media"><audio controls src="${m.mediaData}"></audio></div>` : '';
+
+        const replyHtml = m.replyToSender ? `<div class="reply-quote"><b>${m.replyToSender}:</b> ${m.replyToText || 'وسائط'}</div>` : '';
+        const canDelete = (m.username === currentUser.username || currentUser.role === 'admin');
+
+        div.innerHTML = `
+          <div class="msg-head">
+            <span><span class="sender-name">${m.senderName}</span>${m.senderRole === 'admin' ? '<span class="role-badge">مشرف</span>' : ''} • ${m.station}</span>
+            <span>${m.type === 'emergency' ? '🚨 طوارئ' : m.type === 'broadcast' ? '📢 إعلان عام' : ''}</span>
+          </div>
+          ${replyHtml}
+          <div class="msg-text">${m.text || ''}</div>
+          ${mediaHtml}
+          <div class="msg-footer">
+            <span>${m.timestamp} ${statusHtml}</span>
+            <span class="msg-actions">
+              <button onclick='startReply(${m.id}, ${JSON.stringify(m.senderName)}, ${JSON.stringify(m.text || '')})'>رد</button>
+              ${canDelete ? `<button onclick="deleteMsg(${m.id})">مسح</button>` : ''}
+            </span>
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function scrollToBottom() {
+      const box = document.getElementById('messagesList');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function startReply(id, sender, text) {
+      replyTo = { id, sender, text };
+      document.getElementById('replyBar').classList.remove('hidden');
+      document.getElementById('replyToName').textContent = sender;
+      document.getElementById('replyToPreview').textContent = (text || 'وسائط').slice(0, 40);
+    }
+    function cancelReply() {
+      replyTo = null;
+      document.getElementById('replyBar').classList.add('hidden');
+    }
+
+    function sendPayload(payload) {
+      if (!socket) return;
+      socket.emit('send_message', {
+        station: currentStation,
+        ...payload,
+        replyToId: replyTo ? replyTo.id : null,
+        replyToSender: replyTo ? replyTo.sender : null,
+        replyToText: replyTo ? replyTo.text : null
+      });
+      cancelReply();
+    }
+
+    function sendNormalMessage() {
+      const input = document.getElementById('msgInput');
+      const text = input.value.trim();
+      if (!text) return;
+      sendPayload({ text, type: 'normal' });
+      input.value = '';
+      socket.emit('typing', { station: currentStation, isTyping: false });
+    }
+
+    function sendEmergency() {
+      const text = prompt('اكتب تفاصيل بلاغ الطوارئ / العطل:');
+      if (!text || !text.trim()) return;
+      sendPayload({ text: text.trim(), type: 'emergency' });
+    }
+
+    function sendBroadcast() {
+      const text = prompt('اكتب الإعلان العام لجميع المحطات:');
+      if (!text || !text.trim()) return;
+      sendPayload({ text: text.trim(), type: 'broadcast' });
+    }
+
+    function handleTypingKey(e) {
+      if (e.key === 'Enter') return sendNormalMessage();
+      socket.emit('typing', { station: currentStation, isTyping: true });
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => socket.emit('typing', { station: currentStation, isTyping: false }), 1500);
+    }
+
+    function deleteMsg(id) {
+      if (confirm('مسح هذه الرسالة؟')) socket.emit('delete_message', { messageId: id });
+    }
+
+    function updateStatus(id, status) {
+      socket.emit('update_alert_status', { messageId: id, status });
+    }
+
+    function handleImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => sendPayload({ text: '📷 صورة مرفقة', mediaType: 'image', mediaData: reader.result, type: 'normal' });
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    async function toggleVoiceRecord() {
+      const btn = document.getElementById('voiceBtn');
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(audioChunks, { type: 'audio/webm' });
+            const reader = new FileReader();
+            reader.onload = () => sendPayload({ text: '🎤 رسالة صوتية', mediaType: 'audio', mediaData: reader.result, type: 'normal' });
+            reader.readAsDataURL(blob);
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          btn.textContent = '⏹️';
+        } catch (e) {
+          alert('لم يتم السماح باستخدام الميكروفون');
+        }
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        btn.textContent = '🎤';
+      }
+    }
+
+    async function openAdminModal() {
+      document.getElementById('adminModal').classList.remove('hidden');
+      const headers = { Authorization: `Bearer ${token}` };
+      const [sRes, uRes, aRes] = await Promise.all([
+        fetch('/api/admin/stats', { headers }),
+        fetch('/api/admin/users', { headers }),
+        fetch('/api/admin/audit', { headers })
+      ]);
+      const stats = await sRes.json();
+      document.getElementById('statUsers').textContent = stats.totalUsers || 0;
+      document.getElementById('statToday').textContent = stats.todayMsgs || 0;
+      document.getElementById('statEmerg').textContent = stats.emergencies || 0;
+      document.getElementById('statOnline').textContent = stats.onlineTotal || 0;
+
+      const uData = await uRes.json();
+      document.querySelector('#usersTable tbody').innerHTML = (uData.users || []).map(u => `
+        <tr>
+          <td>${u.name}</td><td>${u.homeStation}</td><td>${u.role}</td>
+          <td>${u.isActive ? 'نشط' : 'موقوف'}</td>
+          <td><button class="icon-btn" onclick="toggleUser(${u.id}, ${u.isActive ? 0 : 1})">${u.isActive ? 'إيقاف' : 'تفعيل'}</button></td>
+        </tr>`).join('');
+
+      const aData = await aRes.json();
+      document.querySelector('#auditTable tbody').innerHTML = (aData.logs || []).map(l => `
+        <tr><td>${l.action}</td><td>${l.actor}</td><td>${l.details}</td><td>${l.timestamp}</td></tr>`).join('');
+    }
+    function closeAdminModal() { document.getElementById('adminModal').classList.add('hidden'); }
+    async function toggleUser(userId, isActive) {
+      await fetch('/api/admin/toggle-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ userId, isActive })
+      });
+      openAdminModal();
+    }
+    async function exportCSV() {
+      const res = await fetch(`/api/admin/export-csv?station=${encodeURIComponent(currentStation)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `metro-report-${currentStation}.csv`; a.click();
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>
