@@ -86,6 +86,27 @@ db.serialize(() => {
     details TEXT,
     timestamp TEXT NOT NULL
   )`);
+
+  // جدول حالة الخطوط الثلاثة (Status Ticker)
+  db.run(`CREATE TABLE IF NOT EXISTS line_status (
+    lineId INTEGER PRIMARY KEY,
+    lineName TEXT NOT NULL,
+    status TEXT DEFAULT 'normal', -- 'normal', 'slow', 'emergency'
+    note TEXT DEFAULT '',
+    updatedAt TEXT
+  )`, () => {
+    const defaultLines = [
+      [1, 'الخط الأول', 'normal', 'يعمل بانتظام'],
+      [2, 'الخط الثاني', 'normal', 'يعمل بانتظام'],
+      [3, 'الخط الثالث', 'normal', 'يعمل بانتظام']
+    ];
+    defaultLines.forEach(([id, name, status, note]) => {
+      db.run(
+        `INSERT OR IGNORE INTO line_status (lineId, lineName, status, note, updatedAt) VALUES (?, ?, ?, ?, ?)`,
+        [id, name, status, note, new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })]
+      );
+    });
+  });
 });
 
 function logAudit(action, actor, details = '') {
@@ -256,9 +277,7 @@ app.get('/api/admin/export-csv', authenticateToken, (req, res) => {
     let csv = '\uFEFFID,المحطة,المرسل,الدور,النوع,الحالة,الرسالة,الوقت,التاريخ\n';
     rows.forEach((r) => {
       const cleanMsg = (r.text || '').replace(/"/g, '""').replace(/\n/g, ' ');
-      csv += `${r.id},"${r.station}","${r.senderName}","${r.senderRole}","${r.type}","${r.status}","${cleanMsg}","${r.timestamp}","${r.dateISO}"\n`;
-    });
-    logAudit('EXPORT_CSV', req.user.username, `تصدير تقرير المحطة: ${stationFilter || 'الكل'}`);
+      csv += `${r.id},"${r.station}","${r.senderName}","${r.senderRole}","${r.type}","${r.status}","${cleanMsg}","${r.timestamp}","${r.dateISO}"\n`; }); logAudit('EXPORT_CSV', req.user.username, `تصدير تقرير المحطة: ${stationFilter || 'الكل'}`);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="metro-chat-report.csv"');
     res.send(csv);
@@ -291,8 +310,19 @@ function broadcastOnlineCount(station) {
   });
 }
 
+function sendLineStatuses(target = io) {
+  db.all(`SELECT * FROM line_status ORDER BY lineId ASC`, (err, rows) => {
+    if (!err && rows) {
+      target.emit('line_statuses', rows);
+    }
+  });
+}
+
 io.on('connection', (socket) => {
   const user = socket.user;
+
+  // إرسال حالة الخطوط فور الاتصال
+  sendLineStatuses(socket);
 
   socket.on('join_station', ({ station }) => {
     if (socket.currentStation) {
@@ -317,6 +347,25 @@ io.on('connection', (socket) => {
     );
 
     broadcastOnlineCount(station);
+  });
+
+  // تحديث حالة الخطوط (للأدمن فقط)
+  socket.on('update_line_status', ({ lineId, status, note = '' }) => {
+    if (user.role !== 'admin') return;
+    if (![1, 2, 3].includes(Number(lineId))) return;
+    if (!['normal', 'slow', 'emergency'].includes(status)) return;
+
+    const cleanNote = sanitizeText(note).slice(0, 80);
+    const updatedAt = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+    db.run(
+      `UPDATE line_status SET status = ?, note = ?, updatedAt = ? WHERE lineId = ?`,
+      [status, cleanNote, updatedAt, Number(lineId)],
+      () => {
+        logAudit('LINE_STATUS_UPDATE', user.username, `الخط ${lineId} -> ${status} (${cleanNote})`);
+        sendLineStatuses(io);
+      }
+    );
   });
 
   socket.on('send_message', (data) => {
@@ -361,7 +410,7 @@ io.on('connection', (socket) => {
           dateISO
         };
 
-        if (type === 'emergency') logAudit('EMERGENCY_ALERT', user.username, `محطة ${station}: ${cleanText}`);
+        if (type === 'emergency') logAudit('EMERGENCY_ALERT', user.username, `محطة ${station}:${cleanText}`);
         if (type === 'broadcast') logAudit('BROADCAST', user.username, cleanText);
 
         io.emit('new_message', msg);
@@ -373,7 +422,7 @@ io.on('connection', (socket) => {
     if (user.role !== 'admin') return;
     if (!['pending', 'in_progress', 'resolved'].includes(status)) return;
     db.run(`UPDATE messages SET status = ? WHERE id = ?`, [status, messageId], () => {
-      logAudit('ALERT_STATUS_CHANGE', user.username, `بلاغ #${messageId} -> ${status}`);
+      logAudit('ALERT_STATUS_CHANGE', user.username, `بلاغ #${messageId} ->${status}`);
       io.emit('alert_status_updated', { messageId, status });
     });
   });
@@ -411,5 +460,4 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`Metro Chat Enterprise v3.0 running on port ${PORT}`);
-});
+  console.log(`Metro Chat Enterprise v3.0 running on port
