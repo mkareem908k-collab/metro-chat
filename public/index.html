@@ -44,14 +44,15 @@
     /* Auth Screen */
     .auth-container { width: 100%; max-width: 440px; margin: auto; background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
     .logo-box { text-align: center; margin-bottom: 18px; }
-    .logo-icon { display: inline-flex; align-items: center; justify-content: center; width: 62px; height: 62px; background: var(--primary); border-radius: 50%; margin-bottom: 8px; }
-    .logo-icon svg { width: 34px; height: 34px; fill: #fff; }
+    .logo-icon { display: inline-flex; align-items: center; justify-content: center; width: 68px; height: 68px; border-radius: 16px; overflow: hidden; margin-bottom: 8px; border: 2px solid var(--primary); }
+    .logo-icon img { width: 100%; height: 100%; object-fit: cover; }
     .auth-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
     .auth-tabs button { flex: 1; background: var(--input-bg); color: var(--text); border: 1px solid var(--border); padding: 10px; border-radius: 8px; cursor: pointer; font-weight: bold; }
     .auth-tabs button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    input, select, button { width: 100%; padding: 11px; margin: 6px 0; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 14px; }
+    input, select, textarea, button { width: 100%; padding: 11px; margin: 6px 0; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 14px; }
     button.btn-primary { background: var(--primary); color: #fff; border: none; font-weight: bold; cursor: pointer; }
     button.btn-primary:hover { background: var(--primary-hover); }
+    button.btn-danger { background: var(--danger); color: #fff; border: none; font-weight: bold; cursor: pointer; }
     .error-msg { color: #ff5252; font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
 
     /* Main App Layout */
@@ -63,6 +64,17 @@
     .icon-btn { width: auto; padding: 6px 10px; margin: 0; font-size: 13px; cursor: pointer; background: var(--input-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
     .icon-btn.danger { background: var(--danger); color: #fff; border: none; }
     .icon-btn.info { background: var(--info); color: #fff; border: none; }
+
+    /* Line Status Ticker */
+    .status-ticker { display: flex; gap: 6px; padding: 6px 12px; background: var(--bg); border-bottom: 1px solid var(--border); overflow-x: auto; align-items: center; }
+    .line-pill { flex: 1; min-width: 115px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 10px; border-radius: 8px; font-size: 11px; border: 1px solid var(--border); background: var(--card); cursor: default; white-space: nowrap; }
+    .line-pill.admin-clickable { cursor: pointer; }
+    .line-pill.admin-clickable:hover { opacity: 0.85; border-color: var(--info); }
+    .line-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .line-normal .line-dot { background: #4caf50; box-shadow: 0 0 6px #4caf50; }
+    .line-slow .line-dot { background: #fb8c00; box-shadow: 0 0 6px #fb8c00; }
+    .line-emergency .line-dot { background: #e53935; box-shadow: 0 0 6px #e53935; }
+    .line-pill-text { overflow: hidden; text-overflow: ellipsis; }
 
     /* Controls Bar */
     .controls-bar { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); align-items: center; flex-wrap: wrap; background: var(--bg); }
@@ -84,7 +96,7 @@
     .sender-name { font-weight: bold; color: var(--primary); }
     .role-badge { background: var(--info); color: #fff; padding: 1px 6px; border-radius: 10px; font-size: 10px; margin-right: 4px; }
     .reply-quote { background: rgba(0,0,0,0.2); border-right: 3px solid var(--primary); padding: 4px 8px; font-size: 12px; border-radius: 4px; margin-bottom: 6px; }
-    .msg-text { font-size: 14px; line-height: 1.45; word-wrap: break-word; }
+    .msg-text { font-size: 14px; line-height: 1.5; word-wrap: break-word; white-space: pre-wrap; }
     .msg-media img { max-width: 100%; border-radius: 8px; margin-top: 6px; cursor: pointer; }
     .msg-media audio { width: 100%; margin-top: 6px; height: 34px; }
     .msg-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 11px; color: var(--muted); gap: 8px; }
@@ -106,6 +118,8 @@
     /* Modals */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; justify-content: center; align-items: center; padding: 12px; z-index: 99; }
     .modal { width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .modal.small-modal { max-width: 420px; }
+    .form-label { font-size: 12px; color: var(--muted); display: block; margin-top: 6px; }
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
     .stat-card { background: var(--input-bg); padding: 12px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
     .stat-num { font-size: 22px; font-weight: bold; color: var(--primary); }
@@ -120,7 +134,7 @@
   <div id="authScreen" class="auth-container">
     <div class="logo-box">
       <div class="logo-icon">
-        <svg viewBox="0 0 24 24"><path d="M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h12v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-4-4-8-4zm-4.5 14c-.83 0-1.5-.67-1.5-1.5S6.67 13 7.5 13s1.5.67 1.5 1.5S8.33 16 7.5 16zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-5H6V7h12v4z"/></svg>
+        <img src="/METRO%20logo.jpg" alt="Metro Chat Pro Logo" />
       </div>
       <h2 style="margin:0; color:var(--primary)">Metro Chat Pro</h2>
       <div style="font-size:12px; color:var(--muted); margin-top:4px;">منظومة تشغيل وتواصل محطات مترو الأنفاق v3.0</div>
@@ -142,7 +156,7 @@
       <input id="regUsername" type="text" placeholder="اسم المستخدم (بالإنجليزية)" />
       <input id="regPassword" type="password" placeholder="كلمة المرور (4 أحرف فأكثر)" />
       <select id="regStation"></select>
-      <input id="regCode" type="password" placeholder="كود التفعيل " />
+      <input id="regCode" type="password" placeholder="كود التفعيل" />
       <button class="btn-primary" onclick="doRegister()">إنشاء الحساب والدخول</button>
     </div>
 
@@ -164,6 +178,11 @@
         <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
         <button class="icon-btn" onclick="logout()">خروج</button>
       </div>
+    </div>
+
+    <!-- شريط حالة الخطوط الثلاثة (Status Ticker) -->
+    <div id="lineStatusTicker" class="status-ticker">
+      <div class="line-pill line-normal">جاري تحميل حالة الخطوط...</div>
     </div>
 
     <div class="controls-bar">
@@ -189,12 +208,69 @@
     </div>
 
     <div class="composer">
-      <button class="icon-btn danger" title="بلاغ طوارئ" onclick="sendEmergency()">🚨</button>
+      <button class="icon-btn danger" title="بلاغ عطل / طوارئ جاهز" onclick="openEmergencyModal()">🚨</button>
       <button class="icon-btn" title="إرفاق صورة" onclick="document.getElementById('imageInput').click()">📷</button>
       <input id="imageInput" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
       <button id="voiceBtn" class="icon-btn" title="تسجيل صوتي" onclick="toggleVoiceRecord()">🎤</button>
       <input id="msgInput" type="text" placeholder="اكتب رسالتك..." onkeydown="handleTypingKey(event)" />
       <button class="btn-primary" style="width:auto;" onclick="sendNormalMessage()">إرسال</button>
+    </div>
+  </div>
+
+  <!-- نافذة بلاغ عطل / طوارئ جاهز -->
+  <div id="emergencyModal" class="modal-backdrop hidden">
+    <div class="modal small-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; color:var(--danger)">🚨 إرسال بلاغ عطل / طوارئ</h3>
+        <button class="icon-btn" onclick="closeEmergencyModal()">✕</button>
+      </div>
+      <label class="form-label">رقم القطار (اختياري)</label>
+      <input id="emgTrain" type="text" placeholder="مثال: 104 أو M2-15" />
+
+      <label class="form-label">الاتجاه / الرصيف</label>
+      <select id="emgDirection">
+        <option value="رصيف 1 (الذهاب)">رصيف 1 (الذهاب)</option>
+        <option value="رصيف 2 (العودة)">رصيف 2 (العودة)</option>
+        <option value="صالة التذاكر / البوابات">صالة التذاكر / البوابات</option>
+        <option value="داخل النفق / المسار">داخل النفق / المسار</option>
+        <option value="السلالم الكهربائية / المصعد">السلالم الكهربائية / المصعد</option>
+      </select>
+
+      <label class="form-label">نوع العطل أو الحالة</label>
+      <select id="emgType">
+        <option value="عطل فني بالقطار">عطل فني بالقطار</option>
+        <option value="توقف مفاجئ / تأخير">توقف مفاجئ / تأخير</option>
+        <option value="عطل بالأبواب">عطل بالأبواب</option>
+        <option value="انقطاع تيار كهربائي">انقطاع تيار كهربائي</option>
+        <option value="حالة طبية طارئة لراكب">حالة طبية طارئة لراكب</option>
+        <option value="ازدحام شديد على الرصيف">ازدحام شديد على الرصيف</option>
+        <option value="حالة أمنية / طوارئ أخرى">حالة أمنية / طوارئ أخرى</option>
+      </select>
+
+      <label class="form-label">تفاصيل إضافية</label>
+      <textarea id="emgDetails" rows="2" placeholder="اكتب أي تفاصيل تساعد غرفة العمليات..."></textarea>
+
+      <button class="btn-danger" onclick="submitEmergencyReport()">إرسال البلاغ الرسمي فوراً</button>
+    </div>
+  </div>
+
+  <!-- نافذة تحديث حالة الخط (للأدمن فقط) -->
+  <div id="lineStatusModal" class="modal-backdrop hidden">
+    <div class="modal small-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; color:var(--info)">🚦 تحديث حالة <span id="lsLineName"></span></h3>
+        <button class="icon-btn" onclick="closeLineStatusModal()">✕</button>
+      </div>
+      <input type="hidden" id="lsLineId" />
+      <label class="form-label">حالة التشغيل</label>
+      <select id="lsStatus">
+        <option value="normal">🟢 يعمل بانتظام</option>
+        <option value="slow">🟡 بطء / تهدئة</option>
+        <option value="emergency">🔴 عطل طارئ</option>
+      </select>
+      <label class="form-label">ملاحظة قصيرة للـ Ticker</label>
+      <input id="lsNote" type="text" maxlength="80" placeholder="مثال: تهدئة بين السادات والشهداء" />
+      <button class="btn-primary" onclick="saveLineStatus()">حفظ وتعميم فوراً</button>
     </div>
   </div>
 
@@ -224,7 +300,7 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
-const STATIONS = [
+    const STATIONS = [
       {
         group: 'الخط الأول (حلوان - المرج الجديدة)',
         items: [
@@ -261,6 +337,7 @@ const STATIONS = [
     let currentStation = 'حلوان';
     let socket = null;
     let allMessages = [];
+    let currentLineStatuses = [];
     let currentFilter = 'all';
     let replyTo = null;
     let typingTimeout = null;
@@ -359,6 +436,42 @@ const STATIONS = [
       initApp(data.user);
     }
 
+    function renderLineStatuses(rows) {
+      currentLineStatuses = rows || [];
+      const box = document.getElementById('lineStatusTicker');
+      const isAdmin = currentUser && currentUser.role === 'admin';
+      const labels = { normal: 'بانتظام', slow: 'بطء', emergency: 'عطل' };
+      box.innerHTML = currentLineStatuses.map(l => `
+        <div class="line-pill line-${l.status} ${isAdmin ? 'admin-clickable' : ''}"
+             title="${l.note || labels[l.status]} (${l.updatedAt || ''})${isAdmin ? ' - اضغط للتعديل' : ''}"
+             ${isAdmin ? `onclick="openLineStatusModal(${l.lineId})"` : ''}>
+          <span class="line-pill-text"><b>${l.lineName}:</b> ${l.note || labels[l.status]}</span>
+          <span class="line-dot"></span>
+        </div>
+      `).join('');
+    }
+
+    function openLineStatusModal(lineId) {
+      const line = currentLineStatuses.find(x => x.lineId === lineId);
+      if (!line) return;
+      document.getElementById('lsLineId').value = line.lineId;
+      document.getElementById('lsLineName').textContent = line.lineName;
+      document.getElementById('lsStatus').value = line.status;
+      document.getElementById('lsNote').value = line.note || '';
+      document.getElementById('lineStatusModal').classList.remove('hidden');
+    }
+    function closeLineStatusModal() {
+      document.getElementById('lineStatusModal').classList.add('hidden');
+    }
+    function saveLineStatus() {
+      if (!socket) return;
+      const lineId = Number(document.getElementById('lsLineId').value);
+      const status = document.getElementById('lsStatus').value;
+      const note = document.getElementById('lsNote').value.trim();
+      socket.emit('update_line_status', { lineId, status, note });
+      closeLineStatusModal();
+    }
+
     function initApp(user) {
       currentUser = user;
       currentStation = user.homeStation;
@@ -378,6 +491,7 @@ const STATIONS = [
       socket.on('connect', () => {
         socket.emit('join_station', { station: currentStation });
       });
+      socket.on('line_statuses', (rows) => renderLineStatuses(rows));
       socket.on('load_messages', (msgs) => { allMessages = msgs; renderMessages(); scrollToBottom(); });
       socket.on('new_message', (msg) => {
         if (msg.station === currentStation || msg.type === 'emergency' || msg.type === 'broadcast') {
@@ -514,10 +628,24 @@ const STATIONS = [
       socket.emit('typing', { station: currentStation, isTyping: false });
     }
 
-    function sendEmergency() {
-      const text = prompt('اكتب تفاصيل بلاغ الطوارئ / العطل:');
-      if (!text || !text.trim()) return;
-      sendPayload({ text: text.trim(), type: 'emergency' });
+    function openEmergencyModal() {
+      document.getElementById('emgTrain').value = '';
+      document.getElementById('emgDetails').value = '';
+      document.getElementById('emergencyModal').classList.remove('hidden');
+    }
+    function closeEmergencyModal() {
+      document.getElementById('emergencyModal').classList.add('hidden');
+    }
+    function submitEmergencyReport() {
+      const train = document.getElementById('emgTrain').value.trim();
+      const dir = document.getElementById('emgDirection').value;
+      const type = document.getElementById('emgType').value;
+      const details = document.getElementById('emgDetails').value.trim();
+      let report = `📋 بلاغ رسمي — ${type}\n📍 الموقع: ${dir}`;
+      if (train) report += `\n🚆 القطار: ${train}`;
+      if (details) report += `\n📝 التفاصيل: ${details}`;
+      sendPayload({ text: report, type: 'emergency' });
+      closeEmergencyModal();
     }
 
     function sendBroadcast() {
