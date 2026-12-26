@@ -1,104 +1,415 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
-const fs = require('fs');
+const sqlite3 = require('sqlite3').verbose();
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, {
+  maxHttpBufferSize: 1e7 // 10MB للصور والفويس نوت
+});
 
-// كلمة السر الخاصة بدخول الموظفين (غيّرها للي يعجبك)
-const EMPLOYEE_ACCESS_CODE = 'METRO2026';
+// أسرار الأمان (يمكن تعديلها من Railway Variables)
+const JWT_SECRET = process.env.JWT_SECRET || 'metro_super_secret_jwt_key_2026_!@#';
+const EMPLOYEE_CODE = process.env.EMPLOYEE_CODE || 'METRO2026';
+const ADMIN_CODE = process.env.ADMIN_CODE || 'ADMIN2026';
 
-// ملف حفظ الرسائل
-const MESSAGES_FILE = path.join(__dirname, 'messages.json');
+app.use(express.json({ limit: '10mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
 
-// دالة لقراءة الرسائل المحفوظة
-function loadMessages() {
-  try {
-    if (fs.existsSync(MESSAGES_FILE)) {
-      const data = fs.readFileSync(MESSAGES_FILE, 'utf8');
-      return JSON.parse(data);
-    }
-  } catch (err) {
-    console.error('خطأ في قراءة ملف الرسائل:', err);
-  }
-  return {}; // { "helwan": [ { user, text, time }, ... ] }
+// حماية من الـ Brute Force على تسجيل الدخول والتسجيل
+const authLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000, // 5 دقائق
+  max: 10, // أقصى حد 10 محاولات
+  message: { error: 'تم حظر المحاولات مؤقتاً بسبب التكرار. حاول بعد 5 دقائق.' }
+});
+
+// دالة تنظيف النصوص لمنع ثغرة XSS
+function sanitizeText(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-// دالة لحفظ الرسائل
-function saveMessages(messages) {
-  try {
-    fs.writeFileSync(MESSAGES_FILE, JSON.stringify(messages, null, 2), 'utf8');
-  } catch (err) {
-    console.error('خطأ في حفظ الرسائل:', err);
-  }
+// إعداد قاعدة البيانات SQLite
+const dbPath = path.join(__dirname, 'metro.db');
+const db = new sqlite3.Database(dbPath, (err) => {
+  if (err) console.error('Database error:', err);
+  else console.log('Connected to SQLite database.');
+});
+
+db.serialize(() => {
+  // جدول المستخدمين
+  db.run(`CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    username TEXT UNIQUE NOT NULL,
+    password TEXT NOT NULL,
+    homeStation TEXT NOT NULL,
+    role TEXT DEFAULT 'employee',
+    isActive INTEGER DEFAULT 1,
+    createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+
+  // جدول الرسائل والبلاغات
+  db.run(`CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    station TEXT NOT NULL,
+    username TEXT NOT NULL,
+    senderName TEXT NOT NULL,
+    senderRole TEXT DEFAULT 'employee',
+    text TEXT,
+    mediaType TEXT,
+    mediaData TEXT,
+    type TEXT DEFAULT 'normal', -- 'normal', 'emergency', 'broadcast'
+    status TEXT DEFAULT 'pending', -- 'pending', 'in_progress', 'resolved' (للطوارئ)
+    replyToId INTEGER,
+    replyToSender TEXT,
+    replyToText TEXT,
+    timestamp TEXT NOT NULL,
+    dateISO TEXT NOT NULL
+  )`);
+
+  // جدول سجل الأحداث الأمني (Audit Log)
+  db.run(`CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    action TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    details TEXT,
+    timestamp TEXT NOT NULL
+  )`);
+});
+
+function logAudit(action, actor, details = '') {
+  const timestamp = new Date().toLocaleString('ar-EG');
+  db.run(
+    `INSERT INTO audit_logs (action, actor, details, timestamp) VALUES (?, ?, ?, ?)`,
+    [action, actor, details, timestamp]
+  );
 }
 
-let allMessages = loadMessages();
+// Middleware للتحقق من JWT
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'غير مصرح بالدخول' });
 
-app.use(express.static('public'));
+  jwt.verify(token, JWT_SECRET, (err, payload) => {
+    if (err) return res.status(403).json({ error: 'جلسة الدخول منتهية، يرجى تسجيل الدخول مجدداً' });
+    db.get(`SELECT id, name, username, homeStation, role, isActive FROM users WHERE id = ?`, [payload.id], (e, user) => {
+      if (e || !user || !user.isActive) {
+        return res.status(403).json({ error: 'هذا الحساب غير متاح أو تم إيقافه' });
+      }
+      req.user = user;
+      next();
+    });
+  });
+}
+
+// ==================== APIs المصادقة ====================
+
+app.post('/api/register', authLimiter, async (req, res) => {
+  const { name, username, password, homeStation, accessCode } = req.body;
+  if (!name || !username || !password || !homeStation || !accessCode) {
+    return res.status(400).json({ error: 'يرجى ملء جميع الحقول' });
+  }
+  if (password.length < 4) {
+    return res.status(400).json({ error: 'كلمة المرور يجب ألا تقل عن 4 أحرف' });
+  }
+
+  let role = 'employee';
+  if (accessCode.trim() === ADMIN_CODE) {
+    role = 'admin';
+  } else if (accessCode.trim() !== EMPLOYEE_CODE) {
+    return res.status(403).json({ error: 'كود التفعيل غير صحيح' });
+  }
+
+  try {
+    const cleanName = sanitizeText(name.trim());
+    const cleanUsername = username.trim().toLowerCase();
+    const hashed = await bcrypt.hash(password, 10);
+
+    db.run(
+      `INSERT INTO users (name, username, password, homeStation, role) VALUES (?, ?, ?, ?, ?)`,
+      [cleanName, cleanUsername, hashed, homeStation, role],
+      function (err) {
+        if (err) {
+          if (err.message.includes('UNIQUE')) {
+            return res.status(400).json({ error: 'اسم المستخدم مسجل بالفعل' });
+          }
+          return res.status(500).json({ error: 'حدث خطأ في السيرفر' });
+        }
+        const user = { id: this.lastID, name: cleanName, username: cleanUsername, homeStation, role };
+        const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+        logAudit('REGISTER', cleanUsername, `إنشاء حساب جديد (${role}) - محطة: ${homeStation}`);
+        res.json({ user, token });
+      }
+    );
+  } catch (e) {
+    res.status(500).json({ error: 'خطأ في تشفير كلمة المرور' });
+  }
+});
+
+app.post('/api/login', authLimiter, (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) {
+    return res.status(400).json({ error: 'يرجى إدخال اسم المستخدم وكلمة المرور' });
+  }
+
+  db.get(`SELECT * FROM users WHERE username = ?`, [username.trim().toLowerCase()], async (err, user) => {
+    if (err) return res.status(500).json({ error: 'حدث خطأ في السيرفر' });
+    if (!user) return res.status(401).json({ error: 'بيانات الدخول غير صحيحة' });
+    if (!user.isActive) return res.status(403).json({ error: 'تم إيقاف هذا الحساب من قِبل الإدارة' });
+
+    const match = await bcrypt.compare(password, user.password);
+    if (!match) return res.status(401).json({ error: 'بيانات الدخول غير صحيحة' });
+
+    const safeUser = {
+      id: user.id,
+      name: user.name,
+      username: user.username,
+      homeStation: user.homeStation,
+      role: user.role
+    };
+    const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+    logAudit('LOGIN', user.username, `تسجيل دخول ناجح`);
+    res.json({ user: safeUser, token });
+  });
+});
+
+app.get('/api/me', authenticateToken, (req, res) => {
+  res.json({ user: req.user });
+});
+
+// ==================== APIs المشرف (Admin Dashboard) ====================
+
+app.get('/api/admin/stats', authenticateToken, (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمشرفين فقط' });
+
+  const todayISO = new Date().toISOString().split('T')[0];
+  db.get(`SELECT COUNT(*) as totalUsers FROM users`, (e1, r1) => {
+    db.get(`SELECT COUNT(*) as todayMsgs FROM messages WHERE dateISO = ?`, [todayISO], (e2, r2) => {
+      db.get(`SELECT COUNT(*) as emergencies FROM messages WHERE type = 'emergency'`, (e3, r3) => {
+        db.get(
+          `SELECT station, COUNT(*) as cnt FROM messages GROUP BY station ORDER BY cnt DESC LIMIT 1`,
+          (e4, r4) => {
+            res.json({
+              totalUsers: r1 ? r1.totalUsers : 0,
+              todayMsgs: r2 ? r2.todayMsgs : 0,
+              emergencies: r3 ? r3.emergencies : 0,
+              topStation: r4 ? r4.station : 'لا يوجد',
+              onlineTotal: Object.keys(onlineUsers).length
+            });
+          }
+        );
+      });
+    });
+  });
+});
+
+app.get('/api/admin/users', authenticateToken, (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمشرفين فقط' });
+  db.all(`SELECT id, name, username, homeStation, role, isActive, createdAt FROM users ORDER BY id DESC`, (err, rows) => {
+    if (err) return res.status(500).json({ error: 'خطأ في قراءة المستخدمين' });
+    res.json({ users: rows });
+  });
+});
+
+app.post('/api/admin/toggle-user', authenticateToken, (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمشرفين فقط' });
+  const { userId, isActive } = req.body;
+  if (userId === req.user.id) return res.status(400).json({ error: 'لا يمكنك إيقاف حسابك الحالي' });
+
+  db.run(`UPDATE users SET isActive = ? WHERE id = ?`, [isActive ? 1 : 0, userId], () => {
+    logAudit(isActive ? 'USER_ENABLED' : 'USER_DISABLED', req.user.username, `معرف الموظف: ${userId}`);
+    res.json({ success: true });
+  });
+});
+
+app.get('/api/admin/audit', authenticateToken, (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمشرفين فقط' });
+  db.all(`SELECT * FROM audit_logs ORDER BY id DESC LIMIT 100`, (err, rows) => {
+    if (err) return res.status(500).json({ error: 'خطأ في قراءة السجل' });
+    res.json({ logs: rows });
+  });
+});
+
+// تصدير تقرير CSV
+app.get('/api/admin/export-csv', authenticateToken, (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمشرفين فقط' });
+  const stationFilter = req.query.station;
+  const query = stationFilter && stationFilter !== 'ALL'
+    ? `SELECT id, station, senderName, senderRole, type, status, text, timestamp, dateISO FROM messages WHERE station = ? ORDER BY id DESC`
+    : `SELECT id, station, senderName, senderRole, type, status, text, timestamp, dateISO FROM messages ORDER BY id DESC`;
+  const params = stationFilter && stationFilter !== 'ALL' ? [stationFilter] : [];
+
+  db.all(query, params, (err, rows) => {
+    if (err) return res.status(500).send('Error generating CSV');
+    let csv = '\uFEFFID,المحطة,المرسل,الدور,النوع,الحالة,الرسالة,الوقت,التاريخ\n';
+    rows.forEach((r) => {
+      const cleanMsg = (r.text || '').replace(/"/g, '""').replace(/\n/g, ' ');
+      csv += `${r.id},"${r.station}","${r.senderName}","${r.senderRole}","${r.type}","${r.status}","${cleanMsg}","${r.timestamp}","${r.dateISO}"\n`;
+    });
+    logAudit('EXPORT_CSV', req.user.username, `تصدير تقرير المحطة: ${stationFilter || 'الكل'}`);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="metro-chat-report.csv"');
+    res.send(csv);
+  });
+});
+
+// ==================== Socket.io + حماية JWT ====================
+
+const onlineUsers = {}; // socketId -> { id, name, username, station, homeStation, role }
+const messageTimestamps = {}; // socketId -> [timestamps] للحماية من السبام
+
+io.use((socket, next) => {
+  const token = socket.handshake.auth && socket.handshake.auth.token;
+  if (!token) return next(new Error('Authentication error'));
+  jwt.verify(token, JWT_SECRET, (err, payload) => {
+    if (err) return next(new Error('Authentication error'));
+    db.get(`SELECT id, name, username, homeStation, role, isActive FROM users WHERE id = ?`, [payload.id], (e, user) => {
+      if (e || !user || !user.isActive) return next(new Error('Account disabled'));
+      socket.user = user;
+      next();
+    });
+  });
+});
+
+function broadcastOnlineCount(station) {
+  const usersInStation = Object.values(onlineUsers).filter((u) => u.station === station);
+  io.to(station).emit('online_users', {
+    count: usersInStation.length,
+    users: usersInStation.map((u) => ({ name: u.name, role: u.role }))
+  });
+}
 
 io.on('connection', (socket) => {
-  console.log('اتصال جديد:', socket.id);
+  const user = socket.user;
 
-  // التحقق من دخول الموظف للغرفة
-  socket.on('joinRoom', ({ username, station, accessCode }) => {
-    // 1. فحص كود الموظفين
-    if (!accessCode || accessCode.trim() !== EMPLOYEE_ACCESS_CODE) {
-      socket.emit('authError', 'كود الدخول غير صحيح! غير مسموح لغير الموظفين بالدخول.');
-      return;
+  socket.on('join_station', ({ station }) => {
+    if (socket.currentStation) {
+      socket.leave(socket.currentStation);
+      const oldStation = socket.currentStation;
+      if (onlineUsers[socket.id]) onlineUsers[socket.id].station = station;
+      broadcastOnlineCount(oldStation);
     }
 
-    // 2. إدخال الموظف للغرفة
+    socket.currentStation = station;
+    onlineUsers[socket.id] = { ...user, station };
     socket.join(station);
-    socket.data.username = username;
-    socket.data.station = station;
 
-    // 3. إرسال جميع الرسائل السابقة الثابتة لهذه المحطة
-    const roomHistory = allMessages[station] || [];
-    socket.emit('joinSuccess', { station, username, history: roomHistory });
+    db.all(
+      `SELECT * FROM messages WHERE station = ? OR type = 'broadcast' OR type = 'emergency' ORDER BY id ASC LIMIT 250`,
+      [station],
+      (err, rows) => {
+        if (!err && rows) {
+          socket.emit('load_messages', rows);
+        }
+      }
+    );
+
+    broadcastOnlineCount(station);
   });
 
-  // استقبال رسالة جديدة وحفظها
-  socket.on('chatMessage', (text) => {
-    const username = socket.data.username;
-    const station = socket.data.station;
-    if (!username || !station || !text.trim()) return;
-
-    const now = new Date();
-    const time = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-
-    const msgObj = {
-      user: username,
-      text: text.trim(),
-      time: time
-    };
-
-    // حفظ الرسالة في مصفوفة المحطة وفي الملف
-    if (!allMessages[station]) {
-      allMessages[station] = [];
+  socket.on('send_message', (data) => {
+    // Rate Limiting: أقصى حد 5 رسائل كل 5 ثواني
+    const now = Date.now();
+    if (!messageTimestamps[socket.id]) messageTimestamps[socket.id] = [];
+    messageTimestamps[socket.id] = messageTimestamps[socket.id].filter((t) => now - t < 5000);
+    if (messageTimestamps[socket.id].length >= 5) {
+      return socket.emit('error_notice', 'تم إرسال رسائل بسرعة كبيرة، انتظر قليلاً.');
     }
-    allMessages[station].push(msgObj);
+    messageTimestamps[socket.id].push(now);
 
-    // الاحتفاظ بآخر 200 رسالة لكل محطة عشان الملف ميكبرش زيادة
-    if (allMessages[station].length > 200) {
-      allMessages[station].shift();
-    }
+    const { station, text, mediaType = null, mediaData = null, type = 'normal', replyToId = null, replyToSender = null, replyToText = null } = data;
+    if (!station) return;
+    if (type === 'broadcast' && user.role !== 'admin') return;
 
-    saveMessages(allMessages);
+    const cleanText = sanitizeText(text || '');
+    const timestamp = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    const dateISO = new Date().toISOString().split('T')[0];
 
-    // إرسال الرسالة لكل الموجودين في الغرفة حالياً
-    io.to(station).emit('message', msgObj);
+    db.run(
+      `INSERT INTO messages (station, username, senderName, senderRole, text, mediaType, mediaData, type, status, replyToId, replyToSender, replyToText, timestamp, dateISO)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [station, user.username, user.name, user.role, cleanText, mediaType, mediaData, type, type === 'emergency' ? 'pending' : 'normal', replyToId, replyToSender, replyToText ? sanitizeText(replyToText) : null, timestamp, dateISO],
+      function (err) {
+        if (err) return console.error(err);
+        const msg = {
+          id: this.lastID,
+          station,
+          username: user.username,
+          senderName: user.name,
+          senderRole: user.role,
+          text: cleanText,
+          mediaType,
+          mediaData,
+          type,
+          status: type === 'emergency' ? 'pending' : 'normal',
+          replyToId,
+          replyToSender,
+          replyToText: replyToText ? sanitizeText(replyToText) : null,
+          timestamp,
+          dateISO
+        };
+
+        if (type === 'emergency') logAudit('EMERGENCY_ALERT', user.username, `محطة ${station}: ${cleanText}`);
+        if (type === 'broadcast') logAudit('BROADCAST', user.username, cleanText);
+
+        io.emit('new_message', msg);
+      }
+    );
+  });
+
+  socket.on('update_alert_status', ({ messageId, status }) => {
+    if (user.role !== 'admin') return;
+    if (!['pending', 'in_progress', 'resolved'].includes(status)) return;
+    db.run(`UPDATE messages SET status = ? WHERE id = ?`, [status, messageId], () => {
+      logAudit('ALERT_STATUS_CHANGE', user.username, `بلاغ #${messageId} -> ${status}`);
+      io.emit('alert_status_updated', { messageId, status });
+    });
+  });
+
+  socket.on('delete_message', ({ messageId }) => {
+    db.get(`SELECT * FROM messages WHERE id = ?`, [messageId], (err, row) => {
+      if (err || !row) return;
+      if (row.username === user.username || user.role === 'admin') {
+        db.run(`DELETE FROM messages WHERE id = ?`, [messageId], () => {
+          logAudit('DELETE_MESSAGE', user.username, `مسح رسالة #${messageId} من ${row.station}`);
+          io.emit('message_deleted', { messageId });
+        });
+      }
+    });
+  });
+
+  socket.on('typing', ({ station, isTyping }) => {
+    socket.to(station).emit('user_typing', {
+      name: user.name,
+      username: user.username,
+      isTyping
+    });
   });
 
   socket.on('disconnect', () => {
-    console.log('تم فصل الاتصال:', socket.id);
+    const u = onlineUsers[socket.id];
+    if (u) {
+      const oldStation = u.station;
+      delete onlineUsers[socket.id];
+      delete messageTimestamps[socket.id];
+      broadcastOnlineCount(oldStation);
+    }
   });
 });
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`Metro Chat Enterprise v3.0 running on port ${PORT}`);
 });
