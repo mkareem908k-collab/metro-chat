@@ -35,7 +35,7 @@ function sanitizeText(str) {
     .replace(/&/g, '&')
     .replace(/</g, '<')
     .replace(/>/g, '>')
-    .replace(/"/g, '"')
+    .replace(/'/g, '&#39;');
     .replace(/'/g, ''');
 }
 
