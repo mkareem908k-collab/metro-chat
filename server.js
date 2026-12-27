@@ -47,17 +47,23 @@ const db = new sqlite3.Database(dbPath, (err) => {
 });
 
 db.serialize(() => {
-  // جدول المستخدمين
+  // جدول المستخدمين (محدّث برقم الموبايل والمسمى الوظيفي)
   db.run(`CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     username TEXT UNIQUE NOT NULL,
+    phone TEXT UNIQUE,
     password TEXT NOT NULL,
     homeStation TEXT NOT NULL,
+    jobTitle TEXT DEFAULT 'cashier',
     role TEXT DEFAULT 'employee',
     isActive INTEGER DEFAULT 1,
     createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
+
+  // لإضافة الأعمدة الجديدة لقاعدة البيانات الحالية تلقائياً بدون مسح المستخدمين القدامى
+  db.run(`ALTER TABLE users ADD COLUMN phone TEXT UNIQUE`, () => {});
+  db.run(`ALTER TABLE users ADD COLUMN jobTitle TEXT DEFAULT 'cashier'`, () => {});
 
   // جدول الرسائل والبلاغات
   db.run(`CREATE TABLE IF NOT EXISTS messages (
@@ -66,6 +72,7 @@ db.serialize(() => {
     username TEXT NOT NULL,
     senderName TEXT NOT NULL,
     senderRole TEXT DEFAULT 'employee',
+    senderJobTitle TEXT DEFAULT 'cashier',
     text TEXT,
     mediaType TEXT,
     mediaData TEXT,
@@ -77,6 +84,9 @@ db.serialize(() => {
     timestamp TEXT NOT NULL,
     dateISO TEXT NOT NULL
   )`);
+
+  // إضافة عمود المسمى الوظيفي للرسائل القديمة تلقائياً
+  db.run(`ALTER TABLE messages ADD COLUMN senderJobTitle TEXT DEFAULT 'cashier'`, () => {});
 
   // جدول سجل الأحداث الأمني (Audit Log)
   db.run(`CREATE TABLE IF NOT EXISTS audit_logs (
@@ -125,7 +135,7 @@ function authenticateToken(req, res, next) {
 
   jwt.verify(token, JWT_SECRET, (err, payload) => {
     if (err) return res.status(403).json({ error: 'جلسة الدخول منتهية، يرجى تسجيل الدخول مجدداً' });
-    db.get(`SELECT id, name, username, homeStation, role, isActive FROM users WHERE id = ?`, [payload.id], (e, user) => {
+    db.get(`SELECT id, name, username, phone, homeStation, jobTitle, role, isActive FROM users WHERE id = ?`, [payload.id], (e, user) => {
       if (e || !user || !user.isActive) {
         return res.status(403).json({ error: 'هذا الحساب غير متاح أو تم إيقافه' });
       }
@@ -138,9 +148,9 @@ function authenticateToken(req, res, next) {
 // ==================== APIs المصادقة ====================
 
 app.post('/api/register', authLimiter, async (req, res) => {
-  const { name, username, password, homeStation, accessCode } = req.body;
-  if (!name || !username || !password || !homeStation || !accessCode) {
-    return res.status(400).json({ error: 'يرجى ملء جميع الحقول' });
+  const { name, username, phone, password, homeStation, jobTitle = 'cashier', accessCode } = req.body;
+  if (!name || !username || !phone || !password || !homeStation || !accessCode) {
+    return res.status(400).json({ error: 'يرجى ملء جميع الحقول بما في ذلك رقم الموبايل' });
   }
   if (password.length < 4) {
     return res.status(400).json({ error: 'كلمة المرور يجب ألا تقل عن 4 أحرف' });
@@ -156,21 +166,25 @@ app.post('/api/register', authLimiter, async (req, res) => {
   try {
     const cleanName = sanitizeText(name.trim());
     const cleanUsername = username.trim().toLowerCase();
+    const cleanPhone = phone.trim();
     const hashed = await bcrypt.hash(password, 10);
 
     db.run(
-      `INSERT INTO users (name, username, password, homeStation, role) VALUES (?, ?, ?, ?, ?)`,
-      [cleanName, cleanUsername, hashed, homeStation, role],
+      `INSERT INTO users (name, username, phone, password, homeStation, jobTitle, role) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [cleanName, cleanUsername, cleanPhone, hashed, homeStation, jobTitle, role],
       function (err) {
         if (err) {
-          if (err.message.includes('UNIQUE')) {
-            return res.status(400).json({ error: 'اسم المستخدم مسجل بالفعل' });
+          if (err.message.includes('users.username')) {
+            return res.status(400).json({ error: 'اسم المستخدم مسجل بالفعل، اختر اسماً آخر' });
+          }
+          if (err.message.includes('users.phone') || err.message.includes('UNIQUE')) {
+            return res.status(400).json({ error: 'رقم الموبايل أو اسم المستخدم مسجل بالفعل' });
           }
           return res.status(500).json({ error: 'حدث خطأ في السيرفر' });
         }
-        const user = { id: this.lastID, name: cleanName, username: cleanUsername, homeStation, role };
+        const user = { id: this.lastID, name: cleanName, username: cleanUsername, phone: cleanPhone, homeStation, jobTitle, role };
         const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
-        logAudit('REGISTER', cleanUsername, `إنشاء حساب جديد (${role}) - محطة: ${homeStation}`);
+        logAudit('REGISTER', cleanUsername, `إنشاء حساب جديد (${jobTitle} / ${role}) - محطة: ${homeStation}`);
         res.json({ user, token });
       }
     );
@@ -185,7 +199,9 @@ app.post('/api/login', authLimiter, (req, res) => {
     return res.status(400).json({ error: 'يرجى إدخال اسم المستخدم وكلمة المرور' });
   }
 
-  db.get(`SELECT * FROM users WHERE username = ?`, [username.trim().toLowerCase()], async (err, user) => {
+  const identifier = username.trim().toLowerCase();
+  // يسمح بالدخول باليوزر نيم أو رقم الموبايل
+  db.get(`SELECT * FROM users WHERE username = ? OR phone = ?`, [identifier, username.trim()], async (err, user) => {
     if (err) return res.status(500).json({ error: 'حدث خطأ في السيرفر' });
     if (!user) return res.status(401).json({ error: 'بيانات الدخول غير صحيحة' });
     if (!user.isActive) return res.status(403).json({ error: 'تم إيقاف هذا الحساب من قِبل الإدارة' });
@@ -197,13 +213,44 @@ app.post('/api/login', authLimiter, (req, res) => {
       id: user.id,
       name: user.name,
       username: user.username,
+      phone: user.phone,
       homeStation: user.homeStation,
+      jobTitle: user.jobTitle || 'cashier',
       role: user.role
     };
     const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
     logAudit('LOGIN', user.username, `تسجيل دخول ناجح`);
     res.json({ user: safeUser, token });
   });
+});
+
+// استعادة كلمة المرور (بعد تأكيد كود SMS من Firebase في الواجهة)
+app.post('/api/reset-password', authLimiter, async (req, res) => {
+  const { phone, newPassword } = req.body;
+  if (!phone || !newPassword) {
+    return res.status(400).json({ error: 'يرجى إدخال رقم الموبايل وكلمة المرور الجديدة' });
+  }
+  if (newPassword.length < 4) {
+    return res.status(400).json({ error: 'كلمة المرور يجب ألا تقل عن 4 أحرف' });
+  }
+
+  try {
+    const hashed = await bcrypt.hash(newPassword, 10);
+    db.run(
+      `UPDATE users SET password = ? WHERE phone = ?`,
+      [hashed, phone.trim()],
+      function (err) {
+        if (err) return res.status(500).json({ error: 'حدث خطأ في السيرفر' });
+        if (this.changes === 0) {
+          return res.status(404).json({ error: 'رقم الموبايل غير مسجل لدينا' });
+        }
+        logAudit('PASSWORD_RESET', phone.trim(), 'إعادة تعيين كلمة المرور عبر SMS');
+        res.json({ success: true, message: 'تم تغيير كلمة المرور بنجاح! يمكنك تسجيل الدخول الآن.' });
+      }
+    );
+  } catch (e) {
+    res.status(500).json({ error: 'خطأ في تشفير كلمة المرور' });
+  }
 });
 
 app.get('/api/me', authenticateToken, (req, res) => {
@@ -238,7 +285,7 @@ app.get('/api/admin/stats', authenticateToken, (req, res) => {
 
 app.get('/api/admin/users', authenticateToken, (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمشرفين فقط' });
-  db.all(`SELECT id, name, username, homeStation, role, isActive, createdAt FROM users ORDER BY id DESC`, (err, rows) => {
+  db.all(`SELECT id, name, username, phone, homeStation, jobTitle, role, isActive, createdAt FROM users ORDER BY id DESC`, (err, rows) => {
     if (err) return res.status(500).json({ error: 'خطأ في قراءة المستخدمين' });
     res.json({ users: rows });
   });
@@ -268,16 +315,18 @@ app.get('/api/admin/export-csv', authenticateToken, (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمشرفين فقط' });
   const stationFilter = req.query.station;
   const query = stationFilter && stationFilter !== 'ALL'
-    ? `SELECT id, station, senderName, senderRole, type, status, text, timestamp, dateISO FROM messages WHERE station = ? ORDER BY id DESC`
-    : `SELECT id, station, senderName, senderRole, type, status, text, timestamp, dateISO FROM messages ORDER BY id DESC`;
+    ? `SELECT id, station, senderName, senderRole, senderJobTitle, type, status, text, timestamp, dateISO FROM messages WHERE station = ? ORDER BY id DESC`
+    : `SELECT id, station, senderName, senderRole, senderJobTitle, type, status, text, timestamp, dateISO FROM messages ORDER BY id DESC`;
   const params = stationFilter && stationFilter !== 'ALL' ? [stationFilter] : [];
 
   db.all(query, params, (err, rows) => {
     if (err) return res.status(500).send('Error generating CSV');
-    let csv = '\uFEFFID,المحطة,المرسل,الدور,النوع,الحالة,الرسالة,الوقت,التاريخ\n';
+    let csv = '\uFEFFID,المحطة,المرسل,الدور,الوظيفة,النوع,الحالة,الرسالة,الوقت,التاريخ\n';
     rows.forEach((r) => {
       const cleanMsg = (r.text || '').replace(/"/g, '""').replace(/\n/g, ' ');
-      csv += `${r.id},"${r.station}","${r.senderName}","${r.senderRole}","${r.type}","${r.status}","${cleanMsg}","${r.timestamp}","${r.dateISO}"\n`; }); logAudit('EXPORT_CSV', req.user.username, `تصدير تقرير المحطة: ${stationFilter || 'الكل'}`);
+      csv += `${r.id},"${r.station}","${r.senderName}","${r.senderRole}","${r.senderJobTitle || ''}","${r.type}","${r.status}","${cleanMsg}","${r.timestamp}","${r.dateISO}"\n`;
+    });
+    logAudit('EXPORT_CSV', req.user.username, `تصدير تقرير المحطة: ${stationFilter || 'الكل'}`);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="metro-chat-report.csv"');
     res.send(csv);
@@ -286,7 +335,7 @@ app.get('/api/admin/export-csv', authenticateToken, (req, res) => {
 
 // ==================== Socket.io + حماية JWT ====================
 
-const onlineUsers = {}; // socketId -> { id, name, username, station, homeStation, role }
+const onlineUsers = {}; // socketId -> { id, name, username, phone, station, homeStation, jobTitle, role }
 const messageTimestamps = {}; // socketId -> [timestamps] للحماية من السبام
 
 io.use((socket, next) => {
@@ -294,7 +343,7 @@ io.use((socket, next) => {
   if (!token) return next(new Error('Authentication error'));
   jwt.verify(token, JWT_SECRET, (err, payload) => {
     if (err) return next(new Error('Authentication error'));
-    db.get(`SELECT id, name, username, homeStation, role, isActive FROM users WHERE id = ?`, [payload.id], (e, user) => {
+    db.get(`SELECT id, name, username, phone, homeStation, jobTitle, role, isActive FROM users WHERE id = ?`, [payload.id], (e, user) => {
       if (e || !user || !user.isActive) return next(new Error('Account disabled'));
       socket.user = user;
       next();
@@ -306,7 +355,7 @@ function broadcastOnlineCount(station) {
   const usersInStation = Object.values(onlineUsers).filter((u) => u.station === station);
   io.to(station).emit('online_users', {
     count: usersInStation.length,
-    users: usersInStation.map((u) => ({ name: u.name, role: u.role }))
+    users: usersInStation.map((u) => ({ name: u.name, role: u.role, jobTitle: u.jobTitle || 'cashier' }))
   });
 }
 
@@ -383,13 +432,14 @@ io.on('connection', (socket) => {
     if (type === 'broadcast' && user.role !== 'admin') return;
 
     const cleanText = sanitizeText(text || '');
+    const senderJobTitle = user.jobTitle || 'cashier';
     const timestamp = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
     const dateISO = new Date().toISOString().split('T')[0];
 
     db.run(
-      `INSERT INTO messages (station, username, senderName, senderRole, text, mediaType, mediaData, type, status, replyToId, replyToSender, replyToText, timestamp, dateISO)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [station, user.username, user.name, user.role, cleanText, mediaType, mediaData, type, type === 'emergency' ? 'pending' : 'normal', replyToId, replyToSender, replyToText ? sanitizeText(replyToText) : null, timestamp, dateISO],
+      `INSERT INTO messages (station, username, senderName, senderRole, senderJobTitle, text, mediaType, mediaData, type, status, replyToId, replyToSender, replyToText, timestamp, dateISO)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [station, user.username, user.name, user.role, senderJobTitle, cleanText, mediaType, mediaData, type, type === 'emergency' ? 'pending' : 'normal', replyToId, replyToSender, replyToText ? sanitizeText(replyToText) : null, timestamp, dateISO],
       function (err) {
         if (err) return console.error(err);
         const msg = {
@@ -398,6 +448,7 @@ io.on('connection', (socket) => {
           username: user.username,
           senderName: user.name,
           senderRole: user.role,
+          senderJobTitle,
           text: cleanText,
           mediaType,
           mediaData,
@@ -410,7 +461,7 @@ io.on('connection', (socket) => {
           dateISO
         };
 
-        if (type === 'emergency') logAudit('EMERGENCY_ALERT', user.username, `محطة ${station}:${cleanText}`);
+        if (type === 'emergency') logAudit('EMERGENCY_ALERT', user.username, `محطة ${station}: ${cleanText}`);
         if (type === 'broadcast') logAudit('BROADCAST', user.username, cleanText);
 
         io.emit('new_message', msg);
@@ -422,7 +473,7 @@ io.on('connection', (socket) => {
     if (user.role !== 'admin') return;
     if (!['pending', 'in_progress', 'resolved'].includes(status)) return;
     db.run(`UPDATE messages SET status = ? WHERE id = ?`, [status, messageId], () => {
-      logAudit('ALERT_STATUS_CHANGE', user.username, `بلاغ #${messageId} ->${status}`);
+      logAudit('ALERT_STATUS_CHANGE', user.username, `بلاغ #${messageId} -> ${status}`);
       io.emit('alert_status_updated', { messageId, status });
     });
   });
