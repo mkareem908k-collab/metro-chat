@@ -3,131 +3,249 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#4caf50" />
+  <meta name="theme-color" content="#00a884" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/jpeg" href="/METRO%20logo.jpg" />
   <link rel="apple-touch-icon" href="/METRO%20logo.jpg" />
   <title>Metro Chat Enterprise v3.0</title>
-  <meta name="description" content="مترو شات - نظام التواصل والتشغيل اللحظي لموظفي ومحطات مترو أنفاق القاهرة (الخط الأول، الثاني، الثالث)." />
-  <meta name="keywords" content="مترو شات, Metro Chat, مترو الأنفاق, غرف محطات المترو, اتصالات المترو" />
-  <meta name="robots" content="index, follow" />
   <style>
     :root {
-      --bg: #121212;
-      --card: #1e1e1e;
-      --input-bg: #2a2a2a;
-      --text: #ffffff;
-      --muted: #a0a0a0;
-      --border: #333333;
-      --primary: #4caf50;
-      --primary-hover: #43a047;
-      --danger: #e53935;
+      --bg: #0b141a;
+      --sidebar-bg: #111b21;
+      --header-bg: #202c33;
+      --input-bg: #2a3942;
+      --hover-bg: #202c33;
+      --active-chat: #2a3942;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --border: #222e35;
+      --primary: #00a884;
+      --primary-hover: #029071;
+      --danger: #ea0038;
       --warning: #fb8c00;
-      --info: #1e88e5;
-      --msg-me: #1b3b22;
-      --msg-other: #262626;
+      --info: #53bdeb;
+      --msg-me: #005c4b;
+      --msg-other: #202c33;
     }
     body.light-mode {
-      --bg: #f0f2f5;
-      --card: #ffffff;
-      --input-bg: #f5f5f5;
-      --text: #1c1e21;
-      --muted: #606770;
-      --border: #dcdcdc;
+      --bg: #efeae2;
+      --sidebar-bg: #ffffff;
+      --header-bg: #f0f2f5;
+      --input-bg: #ffffff;
+      --hover-bg: #f5f6f6;
+      --active-chat: #f0f2f5;
+      --text: #111b21;
+      --muted: #667781;
+      --border: #d1d7db;
       --msg-me: #d9fdd3;
-      --msg-other: #f0f2f5;
+      --msg-other: #ffffff;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body { background: var(--bg); color: var(--text); margin: 0; padding: 0; height: 100vh; display: flex; justify-content: center; }
+    body { background: #0c1317; color: var(--text); margin: 0; padding: 0; height: 100vh; width: 100vw; overflow: hidden; display: flex; }
     .hidden { display: none !important; }
 
     /* Auth Screen */
-    .auth-container { width: 100%; max-width: 440px; margin: auto; background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 8px 30px rgba(0,0,0,0.4); max-height: 95vh; overflow-y: auto; }
+    .auth-container { width: 100%; max-width: 440px; margin: auto; background: var(--header-bg); padding: 24px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 8px 30px rgba(0,0,0,0.5); max-height: 95vh; overflow-y: auto; }
     .logo-box { text-align: center; margin-bottom: 18px; }
-    .logo-icon { display: inline-flex; align-items: center; justify-content: center; width: 68px; height: 68px; border-radius: 16px; overflow: hidden; margin-bottom: 8px; border: 2px solid var(--primary); }
+    .logo-icon { display: inline-flex; align-items: center; justify-content: center; width: 68px; height: 68px; border-radius: 50%; overflow: hidden; margin-bottom: 8px; border: 2px solid var(--primary); }
     .logo-icon img { width: 100%; height: 100%; object-fit: cover; }
     .auth-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-    .auth-tabs button { flex: 1; background: var(--input-bg); color: var(--text); border: 1px solid var(--border); padding: 10px; border-radius: 8px; cursor: pointer; font-weight: bold; }
-    .auth-tabs button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    input, select, textarea, button { width: 100%; padding: 11px; margin: 6px 0; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 14px; }
+    .auth-tabs button { flex: 1; background: var(--input-bg); color: var(--text); border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .auth-tabs button.active { background: var(--primary); color: #fff; }
+    input, select, textarea, button { width: 100%; padding: 11px; margin: 6px 0; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 14px; outline: none; }
     button.btn-primary { background: var(--primary); color: #fff; border: none; font-weight: bold; cursor: pointer; }
     button.btn-primary:hover { background: var(--primary-hover); }
-    button.btn-info { background: var(--info); color: #fff; border: none; font-weight: bold; cursor: pointer; }
+    button.btn-info { background: var(--info); color: #0b141a; border: none; font-weight: bold; cursor: pointer; }
     button.btn-danger { background: var(--danger); color: #fff; border: none; font-weight: bold; cursor: pointer; }
-    button.btn-link { background: transparent; border: none; color: var(--info); font-size: 13px; cursor: pointer; text-align: center; padding: 6px; margin: 2px 0; }
+    button.btn-link { background: transparent; border: none; color: var(--primary); font-size: 13px; cursor: pointer; text-align: center; padding: 6px; margin: 2px 0; }
     .error-msg { color: #ff5252; font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
-    .success-msg { color: #4caf50; font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
-    .otp-box { background: rgba(30, 136, 229, 0.12); border: 1px dashed var(--info); padding: 10px; border-radius: 10px; margin: 8px 0; }
+    .success-msg { color: var(--primary); font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
+    .otp-box { background: rgba(0, 168, 132, 0.12); border: 1px dashed var(--primary); padding: 10px; border-radius: 10px; margin: 8px 0; }
 
-    /* Main App Layout */
-    .app-shell { width: 100%; max-width: 720px; height: 100vh; display: flex; flex-direction: column; background: var(--card); border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
-    .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--card); gap: 8px; flex-wrap: wrap; }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
-    .top-actions { display: flex; gap: 6px; align-items: center; }
-    .icon-btn { width: auto; padding: 6px 10px; margin: 0; font-size: 13px; cursor: pointer; background: var(--input-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
-    .icon-btn.danger { background: var(--danger); color: #fff; border: none; }
-    .icon-btn.info { background: var(--info); color: #fff; border: none; }
+    /* WhatsApp Web Full-Screen Split Layout */
+    .wa-wrapper { display: flex; width: 100vw; height: 100vh; background: var(--bg); overflow: hidden; }
+
+    /* Sidebar (Stations List like WhatsApp Chats) */
+    .wa-sidebar { width: 340px; min-width: 280px; background: var(--sidebar-bg); border-left: 1px solid var(--border); display: flex; flex-direction: column; height: 100%; flex-shrink: 0; }
+    .sidebar-header { background: var(--header-bg); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); min-height: 60px; }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; }
+    .sidebar-avatar { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; border: 1.5px solid var(--primary); flex-shrink: 0; }
+    .sidebar-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .sidebar-actions { display: flex; gap: 4px; align-items: center; }
+    .sidebar-search { padding: 8px 10px; background: var(--sidebar-bg); border-bottom: 1px solid var(--border); }
+    .sidebar-search input { margin: 0; padding: 8px 14px; border-radius: 20px; border: none; background: var(--header-bg); font-size: 13px; }
+    .stations-list { flex: 1; overflow-y: auto; }
+    .station-group-title { padding: 8px 14px 4px; font-size: 11px; color: var(--primary); font-weight: bold; background: rgba(0,168,132,0.06); border-bottom: 1px solid var(--border); }
+    .station-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.04); transition: 0.15s; }
+    .station-item:hover { background: var(--hover-bg); }
+    .station-item.active { background: var(--active-chat); }
+    .station-icon { width: 42px; height: 42px; border-radius: 50%; background: var(--header-bg); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; color: var(--primary); flex-shrink: 0; border: 1px solid var(--border); }
+    .station-info { flex: 1; min-width: 0; }
+    .station-name { font-size: 14.5px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .station-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Chat Area (Right/Left main panel) */
+    .wa-chat { flex: 1; display: flex; flex-direction: column; height: 100%; background: var(--bg); min-width: 0; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: var(--header-bg); gap: 8px; border-bottom: 1px solid var(--border); min-height: 60px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .back-btn { display: none; width: auto; padding: 4px 10px; margin: 0; background: transparent; border: none; color: var(--text); font-size: 20px; cursor: pointer; }
+    .top-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .icon-btn { width: auto; padding: 6px 10px; margin: 0; font-size: 12.5px; cursor: pointer; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 20px; transition: 0.15s; white-space: nowrap; }
+    .icon-btn:hover { background: var(--input-bg); }
+    .icon-btn.info { background: var(--primary); color: #fff; border: none; }
 
     /* Line Status Ticker */
-    .status-ticker { display: flex; gap: 6px; padding: 6px 12px; background: var(--bg); border-bottom: 1px solid var(--border); overflow-x: auto; align-items: center; }
-    .line-pill { flex: 1; min-width: 115px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 10px; border-radius: 8px; font-size: 11px; border: 1px solid var(--border); background: var(--card); cursor: default; white-space: nowrap; }
+    .status-ticker { display: flex; gap: 6px; padding: 6px 12px; background: var(--sidebar-bg); border-bottom: 1px solid var(--border); overflow-x: auto; align-items: center; }
+    .line-pill { flex: 1; min-width: 115px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px; border-radius: 16px; font-size: 11px; border: 1px solid var(--border); background: var(--header-bg); cursor: default; white-space: nowrap; }
     .line-pill.admin-clickable { cursor: pointer; }
-    .line-pill.admin-clickable:hover { opacity: 0.85; border-color: var(--info); }
     .line-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .line-normal .line-dot { background: #4caf50; box-shadow: 0 0 6px #4caf50; }
+    .line-normal .line-dot { background: #00a884; box-shadow: 0 0 6px #00a884; }
     .line-slow .line-dot { background: #fb8c00; box-shadow: 0 0 6px #fb8c00; }
-    .line-emergency .line-dot { background: #e53935; box-shadow: 0 0 6px #e53935; }
+    .line-emergency .line-dot { background: #ea0038; box-shadow: 0 0 6px #ea0038; }
     .line-pill-text { overflow: hidden; text-overflow: ellipsis; }
 
-    /* Controls Bar */
-    .controls-bar { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); align-items: center; flex-wrap: wrap; background: var(--bg); }
-    .controls-bar select, .controls-bar input { margin: 0; padding: 7px 10px; font-size: 13px; width: auto; flex: 1; min-width: 120px; }
-    .online-badge { font-size: 12px; color: var(--primary); font-weight: bold; white-space: nowrap; }
+    /* Filters + In-chat search */
+    .filters { display: flex; gap: 6px; padding: 6px 12px; background: var(--sidebar-bg); border-bottom: 1px solid var(--border); overflow-x: auto; align-items: center; }
+    .chip { width: auto; margin: 0; padding: 4px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; background: var(--header-bg); border: none; white-space: nowrap; color: var(--muted); }
+    .chip.active { background: rgba(0, 168, 132, 0.2); color: var(--primary); font-weight: bold; }
+    .chat-search { margin: 0; padding: 4px 12px; font-size: 12px; border-radius: 20px; border: none; background: var(--input-bg); width: 140px; flex-shrink: 0; margin-right: auto; }
 
-    /* Filter Chips */
-    .filters { display: flex; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--border); overflow-x: auto; }
-    .chip { width: auto; margin: 0; padding: 4px 10px; border-radius: 20px; font-size: 12px; cursor: pointer; background: var(--input-bg); border: 1px solid var(--border); white-space: nowrap; color: var(--text); }
-    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    /* Messages Area with WhatsApp Wallpaper */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(255,255,255,0.035) 1px, transparent 0);
+      background-size: 20px 20px;
+    }
 
-    /* Quick Support Bar */
-    .quick-bar { display: flex; gap: 6px; padding: 5px 12px; background: var(--bg); border-top: 1px solid var(--border); overflow-x: auto; }
-    .quick-btn { width: auto; margin: 0; padding: 4px 9px; font-size: 11px; border-radius: 14px; background: var(--input-bg); border: 1px dashed var(--border); color: var(--text); cursor: pointer; white-space: nowrap; }
-    .quick-btn:hover { border-color: var(--warning); color: var(--warning); }
+    /* WhatsApp Chat Bubbles */
+    .msg {
+      max-width: 72%;
+      padding: 7px 10px 6px 10px;
+      border-radius: 8px 8px 0px 8px;
+      background: var(--msg-other);
+      align-self: flex-start;
+      position: relative;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.25);
+    }
+    .msg.me {
+      background: var(--msg-me);
+      align-self: flex-end;
+      border-radius: 8px 8px 8px 0px;
+    }
+    .msg.me::before {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      right: -7px;
+      width: 0; height: 0;
+      border-style: solid;
+      border-width: 10px 0 0 8px;
+      border-color: transparent transparent transparent var(--msg-me);
+    }
+    .msg:not(.me):not(.emergency):not(.broadcast)::before {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: -7px;
+      width: 0; height: 0;
+      border-style: solid;
+      border-width: 10px 8px 0 0;
+      border-color: transparent var(--msg-other) transparent transparent;
+    }
+    .msg.emergency { border: 1.5px solid var(--danger); background: rgba(234, 0, 56, 0.18); max-width: 92%; align-self: stretch; border-radius: 10px; }
+    .msg.broadcast { border: 1.5px solid var(--info); background: rgba(83, 189, 235, 0.15); max-width: 92%; align-self: stretch; border-radius: 10px; }
 
-    /* Messages */
-    .messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-    .msg { max-width: 85%; padding: 10px 12px; border-radius: 12px; background: var(--msg-other); border: 1px solid var(--border); align-self: flex-start; position: relative; }
-    .msg.me { background: var(--msg-me); align-self: flex-end; }
-    .msg.emergency { border: 2px solid var(--danger); background: rgba(229, 57, 53, 0.16); max-width: 96%; align-self: stretch; }
-    .msg.broadcast { border: 2px solid var(--info); background: rgba(30, 136, 229, 0.16); max-width: 96%; align-self: stretch; }
-    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 4px; color: var(--muted); flex-wrap: wrap; }
-    .sender-name { font-weight: bold; color: var(--primary); }
+    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; margin-bottom: 3px; color: var(--muted); flex-wrap: wrap; }
+    .sender-name { font-weight: bold; color: #53bdeb; font-size: 12px; }
+    .msg.me .sender-name { color: #b7f2e5; }
     .role-badge { color: #fff; padding: 1px 6px; border-radius: 10px; font-size: 10px; margin-right: 4px; display: inline-block; }
     .job-badge { color: #fff; padding: 1px 6px; border-radius: 10px; font-size: 10px; margin-right: 4px; display: inline-block; font-weight: 600; }
-    .reply-quote { background: rgba(0,0,0,0.2); border-right: 3px solid var(--primary); padding: 4px 8px; font-size: 12px; border-radius: 4px; margin-bottom: 6px; }
-    .msg-text { font-size: 14px; line-height: 1.5; word-wrap: break-word; white-space: pre-wrap; }
-    .msg-media img { max-width: 100%; border-radius: 8px; margin-top: 6px; cursor: pointer; }
-    .msg-media audio { width: 100%; margin-top: 6px; height: 34px; }
-    .msg-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 11px; color: var(--muted); gap: 8px; }
-    .msg-actions button { width: auto; padding: 2px 6px; margin: 0 2px; font-size: 11px; border-radius: 4px; cursor: pointer; background: transparent; border: 1px solid var(--border); color: var(--text); }
-    .status-tag { padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; color: #fff; }
+    .reply-quote { background: rgba(0,0,0,0.22); border-right: 4px solid var(--primary); padding: 5px 8px; font-size: 12px; border-radius: 6px; margin-bottom: 5px; }
+    .msg-text { font-size: 14.2px; line-height: 1.45; word-wrap: break-word; white-space: pre-wrap; color: var(--text); }
+    .msg-media img { max-width: 100%; border-radius: 6px; margin-top: 4px; cursor: pointer; }
+    .msg-media audio { width: 100%; margin-top: 4px; height: 34px; }
+    .msg-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 10.5px; color: rgba(233,237,239,0.65); gap: 8px; }
+    .msg.me .msg-footer::after { content: " ✓✓"; color: #53bdeb; font-size: 11px; font-weight: bold; margin-right: 4px; }
+    body.light-mode .msg-footer { color: var(--muted); }
+    .msg-actions button { width: auto; padding: 1px 6px; margin: 0 2px; font-size: 10.5px; border-radius: 10px; cursor: pointer; background: rgba(0,0,0,0.15); border: none; color: var(--muted); }
+    .msg-actions button:hover { color: var(--text); }
+    .status-tag { padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: bold; color: #fff; }
     .status-pending { background: var(--danger); }
     .status-in_progress { background: var(--warning); }
     .status-resolved { background: var(--primary); }
 
-    /* Typing & Reply Bar */
-    .typing-bar { font-size: 12px; color: var(--primary); padding: 2px 14px; min-height: 18px; }
-    .reply-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: var(--input-bg); border-top: 1px solid var(--border); font-size: 12px; }
+    /* Quick Support Bar */
+    .quick-bar { display: flex; gap: 6px; padding: 5px 12px; background: var(--sidebar-bg); border-top: 1px solid var(--border); overflow-x: auto; }
+    .quick-btn { width: auto; margin: 0; padding: 4px 10px; font-size: 11px; border-radius: 16px; background: var(--header-bg); border: 1px solid var(--border); color: var(--text); cursor: pointer; white-space: nowrap; }
+    .quick-btn:hover { border-color: var(--primary); color: var(--primary); }
 
-    /* Composer */
-    .composer { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--border); background: var(--card); align-items: center; }
-    .composer input[type="text"] { flex: 1; margin: 0; }
-    .composer button { width: auto; margin: 0; padding: 10px 12px; cursor: pointer; border-radius: 8px; }
+    /* Typing & Reply Bar */
+    .typing-bar { font-size: 12px; color: var(--primary); padding: 2px 14px; min-height: 18px; background: var(--bg); }
+    .reply-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: var(--header-bg); border-top: 1px solid var(--border); font-size: 12px; border-right: 4px solid var(--primary); }
+
+    /* WhatsApp Composer Bar */
+    .composer { display: flex; gap: 8px; padding: 8px 12px; background: var(--header-bg); align-items: center; }
+    .composer input[type="text"] {
+      flex: 1;
+      margin: 0;
+      border-radius: 24px;
+      border: none;
+      padding: 11px 16px;
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14.5px;
+    }
+    .composer button {
+      width: auto;
+      margin: 0;
+      padding: 0;
+      min-width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 18px;
+    }
+    .composer button:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+    .composer button.btn-primary {
+      background: var(--primary);
+      color: #fff;
+      padding: 0 18px;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .composer button.danger {
+      background: var(--danger);
+      color: #fff;
+      font-size: 16px;
+    }
+
+    /* Mobile Responsive (WhatsApp mobile behavior) */
+    @media (max-width: 768px) {
+      .wa-sidebar { width: 100%; border-left: none; }
+      .wa-chat { width: 100%; display: none; }
+      .wa-wrapper.chat-open .wa-sidebar { display: none; }
+      .wa-wrapper.chat-open .wa-chat { display: flex; }
+      .back-btn { display: inline-flex; }
+      .messages { padding: 12px 10px; }
+      .msg { max-width: 85%; }
+    }
 
     /* Modals */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; justify-content: center; align-items: center; padding: 12px; z-index: 99; }
-    .modal { width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .modal { width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; background: var(--header-bg); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
     .modal.small-modal { max-width: 420px; }
     .form-label { font-size: 12px; color: var(--muted); display: block; margin-top: 6px; }
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
@@ -140,7 +258,6 @@
 </head>
 <body>
 
-  <!-- عنصر غير مرئي لـ reCAPTCHA الخاص بـ Firebase SMS -->
   <div id="recaptcha-container"></div>
 
   <!-- شاشة تسجيل الدخول / إنشاء حساب -->
@@ -217,65 +334,86 @@
     <div id="authSuccess" class="success-msg"></div>
   </div>
 
-  <!-- الواجهة الرئيسية -->
-  <div id="appShell" class="app-shell hidden">
-    <div class="top-bar">
-      <div class="brand">
-        <div class="brand-dot"></div>
-        <div>
-          <div style="font-weight:bold; font-size:14px;">Metro Chat <span id="userRoleLabel" style="font-size:11px; color:var(--primary);"></span></div>
-          <div style="font-size:11px; color:var(--muted);">محطتك الأساسية: <span id="myHomeStationLabel"></span></div>
+  <!-- الواجهة الرئيسية بنظام واتساب ويب (Chats Sidebar + Chat Area) -->
+  <div id="appShell" class="wa-wrapper hidden">
+
+    <!-- القائمة الجانبية للمحطات (Chats Sidebar) -->
+    <aside class="wa-sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-user">
+          <div class="sidebar-avatar"><img src="/METRO%20logo.jpg" alt="Metro" /></div>
+          <div>
+            <div style="font-weight:bold; font-size:14px;">Metro Chat</div>
+            <div style="font-size:11px; color:var(--primary);" id="userRoleLabel"></div>
+          </div>
+        </div>
+        <div class="sidebar-actions">
+          <button id="adminBtn" class="icon-btn info hidden" onclick="openAdminModal()" title="لوحة المشرف">⚙️</button>
+          <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
+          <button class="icon-btn" onclick="logout()" title="تسجيل الخروج">خروج</button>
         </div>
       </div>
-      <div class="top-actions">
-        <button id="adminBtn" class="icon-btn info hidden" onclick="openAdminModal()">⚙️ لوحة المشرف</button>
-        <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
-        <button class="icon-btn" onclick="logout()">خروج</button>
+
+      <div class="sidebar-search">
+        <input id="stationSearch" type="text" placeholder="🔍 ابحث عن محطة..." oninput="renderStationsSidebar()" />
       </div>
-    </div>
 
-    <!-- شريط حالة الخطوط الثلاثة (Status Ticker) -->
-    <div id="lineStatusTicker" class="status-ticker">
-      <div class="line-pill line-normal">جاري تحميل حالة الخطوط...</div>
-    </div>
+      <div id="stationsSidebarList" class="stations-list"></div>
+    </aside>
 
-    <div class="controls-bar">
-      <select id="stationSelect" onchange="changeStation()"></select>
-      <input id="searchInput" type="text" placeholder="🔍 بحث في الرسائل..." oninput="renderMessages()" />
-      <div class="online-badge">🟢 متصل: <span id="onlineCount">0</span></div>
-    </div>
+    <!-- منطقة الشات -->
+    <main class="wa-chat">
+      <div class="top-bar">
+        <div class="brand">
+          <button class="back-btn" onclick="closeMobileChat()">→</button>
+          <div class="station-icon" id="activeStationIcon">م</div>
+          <div>
+            <div style="font-weight:bold; font-size:15px;" id="activeStationTitle">حلوان</div>
+            <div style="font-size:11.5px; color:var(--primary);">🟢 متصل الآن: <span id="onlineCount">0</span> • محطتك: <span id="myHomeStationLabel"></span></div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn hidden" id="broadcastBtn" style="background:var(--info); color:#0b141a; border:none;" onclick="sendBroadcast()">📢 إعلان عام</button>
+        </div>
+      </div>
 
-    <div class="filters">
-      <button class="chip active" onclick="setFilter('all', this)">الكل</button>
-      <button class="chip" onclick="setFilter('emergency', this)">🚨 الطوارئ فقط</button>
-      <button class="chip" onclick="setFilter('today', this)">📅 اليوم فقط</button>
-      <button class="chip" onclick="setFilter('media', this)">📷 الصور فقط</button>
-      <button class="chip" id="broadcastBtn" style="background:var(--info); color:#fff;" onclick="sendBroadcast()">📢 إعلان عام</button>
-    </div>
+      <!-- شريط حالة الخطوط الثلاثة -->
+      <div id="lineStatusTicker" class="status-ticker">
+        <div class="line-pill line-normal">جاري تحميل حالة الخطوط...</div>
+      </div>
 
-    <div id="messagesList" class="messages"></div>
+      <!-- فلاتر + بحث داخل المحادثة -->
+      <div class="filters">
+        <button class="chip active" onclick="setFilter('all', this)">الكل</button>
+        <button class="chip" onclick="setFilter('emergency', this)">🚨 الطوارئ</button>
+        <button class="chip" onclick="setFilter('today', this)">📅 اليوم</button>
+        <button class="chip" onclick="setFilter('media', this)">📷 الصور</button>
+        <input id="searchInput" class="chat-search" type="text" placeholder="🔍 بحث في الشات..." oninput="renderMessages()" />
+      </div>
 
-    <div id="typingBar" class="typing-bar"></div>
-    <div id="replyBar" class="reply-bar hidden">
-      <span>رداً على <b id="replyToName"></b>: <span id="replyToPreview"></span></span>
-      <button class="icon-btn" onclick="cancelReply()">✕</button>
-    </div>
+      <div id="messagesList" class="messages"></div>
 
-    <!-- شريط الدعم السريع -->
-    <div class="quick-bar">
-      <button class="quick-btn" onclick="sendQuickMsg('🛠️ محتاج دعم فني لماكينة التذاكر (TVM) / البوابات')">🛠️ عطل ماكينة / بوابة</button>
-      <button class="quick-btn" onclick="sendQuickMsg('💵 مطلوب توفير فكة عاجل بالشباك')">💵 نقص فكة</button>
-      <button class="quick-btn" onclick="sendQuickMsg('🆘 محتاج مساعدة / سوبر فايزر في المحطة حالاً')">🆘 محتاج دعم</button>
-    </div>
+      <div id="typingBar" class="typing-bar"></div>
+      <div id="replyBar" class="reply-bar hidden">
+        <span>رداً على <b id="replyToName"></b>: <span id="replyToPreview"></span></span>
+        <button class="icon-btn" onclick="cancelReply()">✕</button>
+      </div>
 
-    <div class="composer">
-      <button class="icon-btn danger" title="بلاغ عطل / طوارئ جاهز" onclick="openEmergencyModal()">🚨</button>
-      <button class="icon-btn" title="إرفاق صورة" onclick="document.getElementById('imageInput').click()">📷</button>
-      <input id="imageInput" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
-      <button id="voiceBtn" class="icon-btn" title="تسجيل صوتي" onclick="toggleVoiceRecord()">🎤</button>
-      <input id="msgInput" type="text" placeholder="اكتب رسالتك..." onkeydown="handleTypingKey(event)" />
-      <button class="btn-primary" style="width:auto;" onclick="sendNormalMessage()">إرسال</button>
-    </div>
+      <div class="quick-bar">
+        <button class="quick-btn" onclick="sendQuickMsg('🛠️ محتاج دعم فني لماكينة التذاكر (TVM) / البوابات')">🛠️ عطل ماكينة / بوابة</button>
+        <button class="quick-btn" onclick="sendQuickMsg('💵 مطلوب توفير فكة عاجل بالشباك')">💵 نقص فكة</button>
+        <button class="quick-btn" onclick="sendQuickMsg('🆘 محتاج مساعدة / سوبر فايزر في المحطة حالاً')">🆘 محتاج دعم</button>
+      </div>
+
+      <div class="composer">
+        <button class="danger" title="بلاغ عطل / طوارئ جاهز" onclick="openEmergencyModal()">🚨</button>
+        <button title="إرفاق صورة" onclick="document.getElementById('imageInput').click()">📷</button>
+        <input id="imageInput" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+        <button id="voiceBtn" title="تسجيل صوتي" onclick="toggleVoiceRecord()">🎤</button>
+        <input id="msgInput" type="text" placeholder="اكتب رسالتك..." onkeydown="handleTypingKey(event)" />
+        <button class="btn-primary" onclick="sendNormalMessage()">إرسال</button>
+      </div>
+    </main>
   </div>
 
   <!-- نافذة استعادة كلمة المرور عبر SMS -->
@@ -288,7 +426,6 @@
       <label class="form-label">رقم الموبايل المسجل</label>
       <input id="resetPhone" type="tel" placeholder="مثال: 01012345678" />
       <button id="sendResetOtpBtn" class="btn-info" onclick="sendResetOTP()">📩 إرسال كود التحقق (SMS)</button>
-
       <div id="resetOtpBox" class="otp-box hidden">
         <label class="form-label">كود التحقق (6 أرقام)</label>
         <input id="resetOtpCode" type="text" maxlength="6" placeholder="أدخل الكود المرسل إليك" />
@@ -309,7 +446,6 @@
       </div>
       <label class="form-label">رقم القطار (اختياري)</label>
       <input id="emgTrain" type="text" placeholder="مثال: 104 أو M2-15" />
-
       <label class="form-label">الاتجاه / الرصيف</label>
       <select id="emgDirection">
         <option value="رصيف 1 (الذهاب)">رصيف 1 (الذهاب)</option>
@@ -318,7 +454,6 @@
         <option value="داخل النفق / المسار">داخل النفق / المسار</option>
         <option value="السلالم الكهربائية / المصعد">السلالم الكهربائية / المصعد</option>
       </select>
-
       <label class="form-label">نوع العطل أو الحالة</label>
       <select id="emgType">
         <option value="عطل فني بالقطار">عطل فني بالقطار</option>
@@ -329,15 +464,13 @@
         <option value="ازدحام شديد على الرصيف">ازدحام شديد على الرصيف</option>
         <option value="حالة أمنية / طوارئ أخرى">حالة أمنية / طوارئ أخرى</option>
       </select>
-
       <label class="form-label">تفاصيل إضافية</label>
       <textarea id="emgDetails" rows="2" placeholder="اكتب أي تفاصيل تساعد غرفة العمليات..."></textarea>
-
       <button class="btn-danger" onclick="submitEmergencyReport()">إرسال البلاغ الرسمي فوراً</button>
     </div>
   </div>
 
-  <!-- نافذة تحديث حالة الخط (للأدمن فقط) -->
+  <!-- نافذة تحديث حالة الخط -->
   <div id="lineStatusModal" class="modal-backdrop hidden">
     <div class="modal small-modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -381,12 +514,10 @@
     </div>
   </div>
 
-  <!-- Socket.io & Firebase Compat SDK -->
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script>
-    // إعدادات Firebase الخاصة بمشروع metro-chat
     const firebaseConfig = {
       apiKey: "AIzaSyCSZLysAKAue1xgoy_GvmbfMUgAnGQvjV8",
       authDomain: "metro-chat-5745c.firebaseapp.com",
@@ -406,9 +537,7 @@
 
     function getRecaptcha() {
       if (!recaptchaVerifier) {
-        recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
-          size: 'invisible'
-        });
+        recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { size: 'invisible' });
       }
       return recaptchaVerifier;
     }
@@ -446,6 +575,7 @@
     const STATIONS = [
       {
         group: 'الخط الأول (حلوان - المرج الجديدة)',
+        short: 'خ1',
         items: [
           'حلوان', 'عين حلوان', 'جامعة حلوان', 'وادي حوف', 'حدائق حلوان', 'المعصرة', 'طرة الأسمنت',
           'كوتسيكا', 'طرة البلد', 'ثكنات المعادي', 'المعادي', 'حدائق المعادي', 'دار السلام',
@@ -457,6 +587,7 @@
       },
       {
         group: 'الخط الثاني (شبرا الخيمة - المنيب)',
+        short: 'خ2',
         items: [
           'شبرا الخيمة', 'كلية الزراعة', 'المظلات', 'الخلفاوي', 'سانت تريزا', 'روض الفرج',
           'مسرة', 'الشهداء', 'العتبة', 'محمد نجيب', 'السادات', 'الأوبرا', 'الدقي',
@@ -465,6 +596,7 @@
       },
       {
         group: 'الخط الثالث (عدلي منصور - محور روض الفرج / جامعة القاهرة)',
+        short: 'خ3',
         items: [
           'عدلي منصور', 'الهايكستب', 'عمر بن الخطاب', 'قباء', 'هشام بركات', 'النزهة',
           'نادي الشمس', 'ألف مسكن', 'ميدان هليوبوليس', 'هارون', 'الأهرام', 'كلية البنات',
@@ -489,8 +621,9 @@
     let audioChunks = [];
     let isRecording = false;
 
-    function populateStations(selectId) {
-      const sel = document.getElementById(selectId);
+    // Populate register select
+    function populateRegStations() {
+      const sel = document.getElementById('regStation');
       sel.innerHTML = '';
       STATIONS.forEach(g => {
         const og = document.createElement('optgroup');
@@ -504,8 +637,50 @@
         sel.appendChild(og);
       });
     }
-    populateStations('regStation');
-    populateStations('stationSelect');
+    populateRegStations();
+
+    // Render WhatsApp-style Stations Sidebar
+    function renderStationsSidebar() {
+      const q = (document.getElementById('stationSearch')?.value || '').trim().toLowerCase();
+      const box = document.getElementById('stationsSidebarList');
+      if (!box) return;
+      box.innerHTML = '';
+      STATIONS.forEach(g => {
+        const filtered = g.items.filter(s => s.toLowerCase().includes(q));
+        if (filtered.length === 0) return;
+        const header = document.createElement('div');
+        header.className = 'station-group-title';
+        header.textContent = g.group;
+        box.appendChild(header);
+        filtered.forEach(s => {
+          const item = document.createElement('div');
+          item.className = 'station-item' + (s === currentStation ? ' active' : '');
+          item.onclick = () => selectStation(s);
+          const isHome = currentUser && s === currentUser.homeStation;
+          item.innerHTML = `
+            <div class="station-icon">${g.short}</div>
+            <div class="station-info">
+              <div class="station-name">${s} ${isHome ? '⭐' : ''}</div>
+              <div class="station-sub">${isHome ? 'محطتك الأساسية' : 'اضغط للدخول إلى الغرفة'}</div>
+            </div>
+          `;
+          box.appendChild(item);
+        });
+      });
+    }
+
+    function selectStation(station) {
+      currentStation = station;
+      document.getElementById('activeStationTitle').textContent = station;
+      document.getElementById('activeStationIcon').textContent = station.charAt(0);
+      document.getElementById('appShell').classList.add('chat-open');
+      renderStationsSidebar();
+      if (socket) socket.emit('join_station', { station: currentStation });
+    }
+
+    function closeMobileChat() {
+      document.getElementById('appShell').classList.remove('chat-open');
+    }
 
     function playBeep(isEmergency = false) {
       try {
@@ -550,17 +725,14 @@
       const okEl = document.getElementById('authSuccess');
       errEl.textContent = '';
       okEl.textContent = '';
-
       const name = document.getElementById('regName').value.trim();
       const username = document.getElementById('regUsername').value.trim();
       const phone = document.getElementById('regPhone').value.trim();
       const password = document.getElementById('regPassword').value;
       const code = document.getElementById('regCode').value.trim();
-
       if (!name || !username || !phone || !password || !code) {
         return errEl.textContent = 'يرجى ملء جميع الحقول أولاً قبل طلب كود التحقق';
       }
-
       const fullPhone = formatEgyptPhone(phone);
       try {
         document.getElementById('sendRegOtpBtn').disabled = true;
@@ -569,7 +741,6 @@
         document.getElementById('regOtpBox').classList.remove('hidden');
         okEl.textContent = 'تم إرسال كود SMS بنجاح إلى ' + fullPhone;
       } catch (e) {
-        console.error(e);
         errEl.textContent = 'فشل إرسال SMS: ' + (e.message || 'تأكد من صحة الرقم وإضافة الدومين في Firebase');
       } finally {
         document.getElementById('sendRegOtpBtn').disabled = false;
@@ -583,13 +754,11 @@
       const otpCode = document.getElementById('regOtpCode').value.trim();
       if (!regConfirmationResult) return errEl.textContent = 'اضغط إرسال كود التحقق أولاً';
       if (!otpCode) return errEl.textContent = 'أدخل كود التحقق المكون من 6 أرقام';
-
       try {
         await regConfirmationResult.confirm(otpCode);
       } catch (e) {
         return errEl.textContent = 'كود التحقق غير صحيح أو منتهي الصلاحية';
       }
-
       const body = {
         name: document.getElementById('regName').value.trim(),
         username: document.getElementById('regUsername').value.trim(),
@@ -615,9 +784,7 @@
       document.getElementById('resetOtpBox').classList.add('hidden');
       document.getElementById('resetModal').classList.remove('hidden');
     }
-    function closeResetModal() {
-      document.getElementById('resetModal').classList.add('hidden');
-    }
+    function closeResetModal() { document.getElementById('resetModal').classList.add('hidden'); }
 
     async function sendResetOTP() {
       const msgEl = document.getElementById('resetMsg');
@@ -625,7 +792,6 @@
       msgEl.textContent = '';
       const phone = document.getElementById('resetPhone').value.trim();
       if (!phone) return msgEl.textContent = 'أدخل رقم الموبايل المسجل أولاً';
-
       const fullPhone = formatEgyptPhone(phone);
       try {
         document.getElementById('sendResetOtpBtn').disabled = true;
@@ -648,16 +814,13 @@
       const newPassword = document.getElementById('resetNewPassword').value;
       const msgEl = document.getElementById('resetMsg');
       msgEl.className = 'error-msg';
-
       if (!resetConfirmationResult) return msgEl.textContent = 'اطلب كود التحقق أولاً';
       if (!otpCode || !newPassword) return msgEl.textContent = 'أدخل الكود وكلمة المرور الجديدة';
-
       try {
         await resetConfirmationResult.confirm(otpCode);
       } catch (e) {
         return msgEl.textContent = 'كود التحقق غير صحيح';
       }
-
       const res = await fetch('/api/reset-password', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, newPassword })
@@ -669,14 +832,8 @@
       setTimeout(() => closeResetModal(), 1800);
     }
 
-    function logout() {
-      localStorage.removeItem('metro_token');
-      location.reload();
-    }
-
-    function toggleTheme() {
-      document.body.classList.toggle('light-mode');
-    }
+    function logout() { localStorage.removeItem('metro_token'); location.reload(); }
+    function toggleTheme() { document.body.classList.toggle('light-mode'); }
 
     async function checkSession() {
       if (!token) return;
@@ -710,9 +867,7 @@
       document.getElementById('lsNote').value = line.note || '';
       document.getElementById('lineStatusModal').classList.remove('hidden');
     }
-    function closeLineStatusModal() {
-      document.getElementById('lineStatusModal').classList.add('hidden');
-    }
+    function closeLineStatusModal() { document.getElementById('lineStatusModal').classList.add('hidden'); }
     function saveLineStatus() {
       if (!socket) return;
       const lineId = Number(document.getElementById('lsLineId').value);
@@ -729,10 +884,12 @@
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
       document.getElementById('myHomeStationLabel').textContent = user.homeStation;
-      document.getElementById('stationSelect').value = user.homeStation;
-      document.getElementById('userRoleLabel').textContent = user.role === 'admin' ? `(مشرف • ${job.label})` : `(${job.label})`;
+      document.getElementById('activeStationTitle').textContent = user.homeStation;
+      document.getElementById('activeStationIcon').textContent = user.homeStation.charAt(0);
+      document.getElementById('userRoleLabel').textContent = user.role === 'admin' ? `مشرف • ${job.label}` : job.label;
       document.getElementById('adminBtn').classList.toggle('hidden', user.role !== 'admin');
       document.getElementById('broadcastBtn').classList.toggle('hidden', user.role !== 'admin');
+      renderStationsSidebar();
 
       if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission();
@@ -776,11 +933,6 @@
       socket.on('error_notice', (txt) => alert(txt));
     }
 
-    function changeStation() {
-      currentStation = document.getElementById('stationSelect').value;
-      if (socket) socket.emit('join_station', { station: currentStation });
-    }
-
     function setFilter(f, btn) {
       currentFilter = f;
       document.querySelectorAll('.filters .chip').forEach(c => c.classList.remove('active'));
@@ -819,10 +971,8 @@
         const jobInfo = JOB_TITLES[m.senderJobTitle] || JOB_TITLES.cashier;
         const jobBadge = `<span class="job-badge" style="background:${jobInfo.color}">${jobInfo.label}</span>`;
         const adminBadge = m.senderRole === 'admin' ? '<span class="role-badge" style="background:#1e88e5">مشرف</span>' : '';
-
         const mediaHtml = m.mediaType === 'image' ? `<div class="msg-media"><img src="${m.mediaData}" onclick="window.open('${m.mediaData}')" /></div>`
           : m.mediaType === 'audio' ? `<div class="msg-media"><audio controls src="${m.mediaData}"></audio></div>` : '';
-
         const replyHtml = m.replyToSender ? `<div class="reply-quote"><b>${m.replyToSender}:</b> ${m.replyToText || 'وسائط'}</div>` : '';
         const canDelete = (m.username === currentUser.username || currentUser.role === 'admin');
 
@@ -883,18 +1033,14 @@
       socket.emit('typing', { station: currentStation, isTyping: false });
     }
 
-    function sendQuickMsg(text) {
-      sendPayload({ text, type: 'normal' });
-    }
+    function sendQuickMsg(text) { sendPayload({ text, type: 'normal' }); }
 
     function openEmergencyModal() {
       document.getElementById('emgTrain').value = '';
       document.getElementById('emgDetails').value = '';
       document.getElementById('emergencyModal').classList.remove('hidden');
     }
-    function closeEmergencyModal() {
-      document.getElementById('emergencyModal').classList.add('hidden');
-    }
+    function closeEmergencyModal() { document.getElementById('emergencyModal').classList.add('hidden'); }
     function submitEmergencyReport() {
       const train = document.getElementById('emgTrain').value.trim();
       const dir = document.getElementById('emgDirection').value;
@@ -923,7 +1069,6 @@
     function deleteMsg(id) {
       if (confirm('مسح هذه الرسالة؟')) socket.emit('delete_message', { messageId: id });
     }
-
     function updateStatus(id, status) {
       socket.emit('update_alert_status', { messageId: id, status });
     }
