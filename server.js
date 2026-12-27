@@ -39,20 +39,22 @@ function sanitizeText(str) {
     .replace(/'/g, '&#39;');
 }
 
-// إعداد قاعدة البيانات SQLite
-const dbPath = path.join(__dirname, 'metro.db');
+// إعداد قاعدة البيانات SQLite (يدعم مسار Railway Volume عبر متغير DB_PATH)
+const dbPath = process.env.DB_PATH || path.join(__dirname, 'metro.db');
 const db = new sqlite3.Database(dbPath, (err) => {
   if (err) console.error('Database error:', err);
-  else console.log('Connected to SQLite database.');
+  else console.log('Connected to SQLite database at:', dbPath);
 });
 
 db.serialize(() => {
-  // جدول المستخدمين (محدّث برقم الموبايل والمسمى الوظيفي)
+  // جدول المستخدمين (محدّث برقم الموبايل، رقم الكارنيه الوظيفي، صورة الهوية، والمسمى الوظيفي)
   db.run(`CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     username TEXT UNIQUE NOT NULL,
     phone TEXT UNIQUE,
+    employeeId TEXT UNIQUE,
+    idImage TEXT,
     password TEXT NOT NULL,
     homeStation TEXT NOT NULL,
     jobTitle TEXT DEFAULT 'cashier',
@@ -63,6 +65,8 @@ db.serialize(() => {
 
   // لإضافة الأعمدة الجديدة لقاعدة البيانات الحالية تلقائياً بدون مسح المستخدمين القدامى
   db.run(`ALTER TABLE users ADD COLUMN phone TEXT UNIQUE`, () => {});
+  db.run(`ALTER TABLE users ADD COLUMN employeeId TEXT UNIQUE`, () => {});
+  db.run(`ALTER TABLE users ADD COLUMN idImage TEXT`, () => {});
   db.run(`ALTER TABLE users ADD COLUMN jobTitle TEXT DEFAULT 'cashier'`, () => {});
 
   // جدول الرسائل والبلاغات
@@ -135,7 +139,7 @@ function authenticateToken(req, res, next) {
 
   jwt.verify(token, JWT_SECRET, (err, payload) => {
     if (err) return res.status(403).json({ error: 'جلسة الدخول منتهية، يرجى تسجيل الدخول مجدداً' });
-    db.get(`SELECT id, name, username, phone, homeStation, jobTitle, role, isActive FROM users WHERE id = ?`, [payload.id], (e, user) => {
+    db.get(`SELECT id, name, username, phone, employeeId, homeStation, jobTitle, role, isActive FROM users WHERE id = ?`, [payload.id], (e, user) => {
       if (e || !user || !user.isActive) {
         return res.status(403).json({ error: 'هذا الحساب غير متاح أو تم إيقافه' });
       }
@@ -148,9 +152,12 @@ function authenticateToken(req, res, next) {
 // ==================== APIs المصادقة ====================
 
 app.post('/api/register', authLimiter, async (req, res) => {
-  const { name, username, phone, password, homeStation, jobTitle = 'cashier', accessCode } = req.body;
-  if (!name || !username || !phone || !password || !homeStation || !accessCode) {
-    return res.status(400).json({ error: 'يرجى ملء جميع الحقول بما في ذلك رقم الموبايل' });
+  const { name, username, phone, employeeId, idImage, password, homeStation, jobTitle = 'cashier', accessCode } = req.body;
+  if (!name || !username || !phone || !employeeId || !password || !homeStation || !accessCode) {
+    return res.status(400).json({ error: 'يرجى ملء جميع الحقول بما في ذلك رقم الموبايل ورقم الكارنيه الوظيفي' });
+  }
+  if (!idImage) {
+    return res.status(400).json({ error: 'يرجى إرفاق صورة كارنيه العمل أو البطاقة لإثبات الهوية' });
   }
   if (password.length < 4) {
     return res.status(400).json({ error: 'كلمة المرور يجب ألا تقل عن 4 أحرف' });
@@ -167,24 +174,28 @@ app.post('/api/register', authLimiter, async (req, res) => {
     const cleanName = sanitizeText(name.trim());
     const cleanUsername = username.trim().toLowerCase();
     const cleanPhone = phone.trim();
+    const cleanEmployeeId = sanitizeText(employeeId.trim());
     const hashed = await bcrypt.hash(password, 10);
 
     db.run(
-      `INSERT INTO users (name, username, phone, password, homeStation, jobTitle, role) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [cleanName, cleanUsername, cleanPhone, hashed, homeStation, jobTitle, role],
+      `INSERT INTO users (name, username, phone, employeeId, idImage, password, homeStation, jobTitle, role) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [cleanName, cleanUsername, cleanPhone, cleanEmployeeId, idImage, hashed, homeStation, jobTitle, role],
       function (err) {
         if (err) {
           if (err.message.includes('users.username')) {
             return res.status(400).json({ error: 'اسم المستخدم مسجل بالفعل، اختر اسماً آخر' });
           }
+          if (err.message.includes('users.employeeId')) {
+            return res.status(400).json({ error: 'رقم الكارنيه الوظيفي أو الرقم القومي مسجل بالفعل' });
+          }
           if (err.message.includes('users.phone') || err.message.includes('UNIQUE')) {
-            return res.status(400).json({ error: 'رقم الموبايل أو اسم المستخدم مسجل بالفعل' });
+            return res.status(400).json({ error: 'رقم الموبايل أو اسم المستخدم أو الكارنيه مسجل بالفعل' });
           }
           return res.status(500).json({ error: 'حدث خطأ في السيرفر' });
         }
-        const user = { id: this.lastID, name: cleanName, username: cleanUsername, phone: cleanPhone, homeStation, jobTitle, role };
+        const user = { id: this.lastID, name: cleanName, username: cleanUsername, phone: cleanPhone, employeeId: cleanEmployeeId, homeStation, jobTitle, role };
         const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
-        logAudit('REGISTER', cleanUsername, `إنشاء حساب جديد (${jobTitle} / ${role}) - محطة: ${homeStation}`);
+        logAudit('REGISTER', cleanUsername, `إنشاء حساب جديد (${jobTitle} / ${role}) - كارنيه: ${cleanEmployeeId} - محطة: ${homeStation}`);
         res.json({ user, token });
       }
     );
@@ -200,8 +211,8 @@ app.post('/api/login', authLimiter, (req, res) => {
   }
 
   const identifier = username.trim().toLowerCase();
-  // يسمح بالدخول باليوزر نيم أو رقم الموبايل
-  db.get(`SELECT * FROM users WHERE username = ? OR phone = ?`, [identifier, username.trim()], async (err, user) => {
+  // يسمح بالدخول باليوزر نيم أو رقم الموبايل أو رقم الكارنيه الوظيفي
+  db.get(`SELECT * FROM users WHERE username = ? OR phone = ? OR employeeId = ?`, [identifier, username.trim(), username.trim()], async (err, user) => {
     if (err) return res.status(500).json({ error: 'حدث خطأ في السيرفر' });
     if (!user) return res.status(401).json({ error: 'بيانات الدخول غير صحيحة' });
     if (!user.isActive) return res.status(403).json({ error: 'تم إيقاف هذا الحساب من قِبل الإدارة' });
@@ -214,6 +225,7 @@ app.post('/api/login', authLimiter, (req, res) => {
       name: user.name,
       username: user.username,
       phone: user.phone,
+      employeeId: user.employeeId,
       homeStation: user.homeStation,
       jobTitle: user.jobTitle || 'cashier',
       role: user.role
@@ -224,28 +236,31 @@ app.post('/api/login', authLimiter, (req, res) => {
   });
 });
 
-// استعادة كلمة المرور (بعد تأكيد كود SMS من Firebase في الواجهة)
+// استعادة كلمة المرور (بتتطلب رقم الموبايل + رقم الكارنيه الوظيفي/القومي مع بعض)
 app.post('/api/reset-password', authLimiter, async (req, res) => {
-  const { phone, newPassword } = req.body;
-  if (!phone || !newPassword) {
-    return res.status(400).json({ error: 'يرجى إدخال رقم الموبايل وكلمة المرور الجديدة' });
+  const { phone, employeeId, newPassword } = req.body;
+  if (!phone || !employeeId || !newPassword) {
+    return res.status(400).json({ error: 'يرجى إدخال رقم الموبايل ورقم الكارنيه الوظيفي وكلمة المرور الجديدة' });
   }
   if (newPassword.length < 4) {
     return res.status(400).json({ error: 'كلمة المرور يجب ألا تقل عن 4 أحرف' });
   }
 
   try {
+    const cleanPhone = phone.trim();
+    const cleanEmpId = sanitizeText(employeeId.trim());
     const hashed = await bcrypt.hash(newPassword, 10);
+
     db.run(
-      `UPDATE users SET password = ? WHERE phone = ?`,
-      [hashed, phone.trim()],
+      `UPDATE users SET password = ? WHERE phone = ? AND employeeId = ?`,
+      [hashed, cleanPhone, cleanEmpId],
       function (err) {
         if (err) return res.status(500).json({ error: 'حدث خطأ في السيرفر' });
         if (this.changes === 0) {
-          return res.status(404).json({ error: 'رقم الموبايل غير مسجل لدينا' });
+          return res.status(404).json({ error: 'رقم الموبايل أو رقم الكارنيه الوظيفي غير متطابقين' });
         }
-        logAudit('PASSWORD_RESET', phone.trim(), 'إعادة تعيين كلمة المرور عبر SMS');
-        res.json({ success: true, message: 'تم تغيير كلمة المرور بنجاح! يمكنك تسجيل الدخول الآن.' });
+        logAudit('PASSWORD_RESET', cleanPhone, `إعادة تعيين كلمة المرور بالكارنيه: ${cleanEmpId}`);
+        res.json({ success: true, message: 'تم التحقق وتغيير كلمة المرور بنجاح! يمكنك تسجيل الدخول الآن.' });
       }
     );
   } catch (e) {
@@ -285,7 +300,7 @@ app.get('/api/admin/stats', authenticateToken, (req, res) => {
 
 app.get('/api/admin/users', authenticateToken, (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمشرفين فقط' });
-  db.all(`SELECT id, name, username, phone, homeStation, jobTitle, role, isActive, createdAt FROM users ORDER BY id DESC`, (err, rows) => {
+  db.all(`SELECT id, name, username, phone, employeeId, idImage, homeStation, jobTitle, role, isActive, createdAt FROM users ORDER BY id DESC`, (err, rows) => {
     if (err) return res.status(500).json({ error: 'خطأ في قراءة المستخدمين' });
     res.json({ users: rows });
   });
@@ -343,7 +358,7 @@ io.use((socket, next) => {
   if (!token) return next(new Error('Authentication error'));
   jwt.verify(token, JWT_SECRET, (err, payload) => {
     if (err) return next(new Error('Authentication error'));
-    db.get(`SELECT id, name, username, phone, homeStation, jobTitle, role, isActive FROM users WHERE id = ?`, [payload.id], (e, user) => {
+    db.get(`SELECT id, name, username, phone, employeeId, homeStation, jobTitle, role, isActive FROM users WHERE id = ?`, [payload.id], (e, user) => {
       if (e || !user || !user.isActive) return next(new Error('Account disabled'));
       socket.user = user;
       next();
