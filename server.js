@@ -19,7 +19,7 @@ const EMPLOYEE_CODE = process.env.EMPLOYEE_CODE || 'METRO2026';
 const ADMIN_CODE = process.env.ADMIN_CODE || 'ADMIN2026';
 
 app.use(express.json({ limit: '10mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'allow' }));
 
 // حماية من الـ Brute Force على تسجيل الدخول والتسجيل
 const authLimiter = rateLimit({
