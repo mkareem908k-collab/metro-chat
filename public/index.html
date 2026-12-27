@@ -42,7 +42,7 @@
     .hidden { display: none !important; }
 
     /* Auth Screen */
-    .auth-container { width: 100%; max-width: 440px; margin: auto; background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
+    .auth-container { width: 100%; max-width: 440px; margin: auto; background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 8px 30px rgba(0,0,0,0.4); max-height: 95vh; overflow-y: auto; }
     .logo-box { text-align: center; margin-bottom: 18px; }
     .logo-icon { display: inline-flex; align-items: center; justify-content: center; width: 68px; height: 68px; border-radius: 16px; overflow: hidden; margin-bottom: 8px; border: 2px solid var(--primary); }
     .logo-icon img { width: 100%; height: 100%; object-fit: cover; }
@@ -53,7 +53,9 @@
     button.btn-primary { background: var(--primary); color: #fff; border: none; font-weight: bold; cursor: pointer; }
     button.btn-primary:hover { background: var(--primary-hover); }
     button.btn-danger { background: var(--danger); color: #fff; border: none; font-weight: bold; cursor: pointer; }
+    button.btn-link { background: transparent; border: none; color: var(--info); font-size: 13px; cursor: pointer; text-align: center; padding: 6px; margin: 2px 0; }
     .error-msg { color: #ff5252; font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
+    .success-msg { color: #4caf50; font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
 
     /* Main App Layout */
     .app-shell { width: 100%; max-width: 720px; height: 100vh; display: flex; flex-direction: column; background: var(--card); border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
@@ -83,8 +85,13 @@
 
     /* Filter Chips */
     .filters { display: flex; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--border); overflow-x: auto; }
-    .chip { width: auto; margin: 0; padding: 4px 10px; border-radius: 20px; font-size: 12px; cursor: pointer; background: var(--input-bg); border: 1px solid var(--border); white-space: nowrap; }
+    .chip { width: auto; margin: 0; padding: 4px 10px; border-radius: 20px; font-size: 12px; cursor: pointer; background: var(--input-bg); border: 1px solid var(--border); white-space: nowrap; color: var(--text); }
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Quick Support Bar */
+    .quick-bar { display: flex; gap: 6px; padding: 5px 12px; background: var(--bg); border-top: 1px solid var(--border); overflow-x: auto; }
+    .quick-btn { width: auto; margin: 0; padding: 4px 9px; font-size: 11px; border-radius: 14px; background: var(--input-bg); border: 1px dashed var(--border); color: var(--text); cursor: pointer; white-space: nowrap; }
+    .quick-btn:hover { border-color: var(--warning); color: var(--warning); }
 
     /* Messages */
     .messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -92,9 +99,10 @@
     .msg.me { background: var(--msg-me); align-self: flex-end; }
     .msg.emergency { border: 2px solid var(--danger); background: rgba(229, 57, 53, 0.16); max-width: 96%; align-self: stretch; }
     .msg.broadcast { border: 2px solid var(--info); background: rgba(30, 136, 229, 0.16); max-width: 96%; align-self: stretch; }
-    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; margin-bottom: 4px; color: var(--muted); }
+    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 4px; color: var(--muted); flex-wrap: wrap; }
     .sender-name { font-weight: bold; color: var(--primary); }
-    .role-badge { background: var(--info); color: #fff; padding: 1px 6px; border-radius: 10px; font-size: 10px; margin-right: 4px; }
+    .role-badge { color: #fff; padding: 1px 6px; border-radius: 10px; font-size: 10px; margin-right: 4px; display: inline-block; }
+    .job-badge { color: #fff; padding: 1px 6px; border-radius: 10px; font-size: 10px; margin-right: 4px; display: inline-block; font-weight: 600; }
     .reply-quote { background: rgba(0,0,0,0.2); border-right: 3px solid var(--primary); padding: 4px 8px; font-size: 12px; border-radius: 4px; margin-bottom: 6px; }
     .msg-text { font-size: 14px; line-height: 1.5; word-wrap: break-word; white-space: pre-wrap; }
     .msg-media img { max-width: 100%; border-radius: 8px; margin-top: 6px; cursor: pointer; }
@@ -117,7 +125,7 @@
 
     /* Modals */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; justify-content: center; align-items: center; padding: 12px; z-index: 99; }
-    .modal { width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .modal { width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
     .modal.small-modal { max-width: 420px; }
     .form-label { font-size: 12px; color: var(--muted); display: block; margin-top: 6px; }
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
@@ -146,15 +154,48 @@
     </div>
 
     <div id="loginForm">
-      <input id="loginUsername" type="text" placeholder="اسم المستخدم (Username)" />
+      <input id="loginUsername" type="text" placeholder="اسم المستخدم أو رقم الموبايل" />
       <input id="loginPassword" type="password" placeholder="كلمة المرور" />
       <button class="btn-primary" onclick="doLogin()">دخول</button>
+      <button class="btn-link" onclick="openResetModal()">نسيت كلمة المرور؟</button>
     </div>
 
     <div id="registerForm" class="hidden">
       <input id="regName" type="text" placeholder="الاسم بالكامل" />
-      <input id="regUsername" type="text" placeholder="اسم المستخدم (بالإنجليزية)" />
+      <input id="regUsername" type="text" placeholder="اسم المستخدم (بالإنجليزية - غير مكرر)" />
+      <input id="regPhone" type="tel" placeholder="رقم الموبايل المصري (مثال: 01012345678)" />
       <input id="regPassword" type="password" placeholder="كلمة المرور (4 أحرف فأكثر)" />
+      <select id="regJobTitle">
+        <optgroup label="التذاكر والشباك">
+          <option value="cashier">صراف تذاكر</option>
+          <option value="senior_cashier">صراف أول / سينيور</option>
+          <option value="ticket_supervisor">رئيس صرافين / مشرف شباك</option>
+        </optgroup>
+        <optgroup label="إدارة المحطة والتشغيل">
+          <option value="station_master">ناظر محطة</option>
+          <option value="assistant_master">معاون ناظر محطة / ناوبجي</option>
+          <option value="supervisor">سوبر فايزر تشغيل</option>
+          <option value="driver">قائد قطار (سائق)</option>
+          <option value="platform_controller">مراقب رصيف</option>
+          <option value="ticket_inspector">محصل / مفتش تذاكر</option>
+        </optgroup>
+        <optgroup label="الصيانة والدعم الفني والاتصالات">
+          <option value="it_support">دعم فني ماكينات (TVM / بوابات)</option>
+          <option value="maintenance">مهندس / فني صيانة</option>
+          <option value="signals_tech">فني إشارات واتصالات</option>
+          <option value="electrical_tech">مهندس / فني كهرباء وطاقة</option>
+        </optgroup>
+        <optgroup label="الأمن والسلامة والخدمات">
+          <option value="security">أمن المحطة</option>
+          <option value="safety">سلامة وصحة مهنية / دفاع مدني</option>
+          <option value="customer_service">خدمة عملاء واستعلامات</option>
+          <option value="medical">إسعاف / طوارئ طبية</option>
+        </optgroup>
+        <optgroup label="الإدارة المركزية والتحكم">
+          <option value="occ_controller">مراقب تحكم مركزي (OCC)</option>
+          <option value="management">مدير محطة / إدارة عليا</option>
+        </optgroup>
+      </select>
       <select id="regStation"></select>
       <input id="regCode" type="password" placeholder="كود التفعيل" />
       <button class="btn-primary" onclick="doRegister()">إنشاء الحساب والدخول</button>
@@ -207,6 +248,13 @@
       <button class="icon-btn" onclick="cancelReply()">✕</button>
     </div>
 
+    <!-- شريط الدعم السريع -->
+    <div class="quick-bar">
+      <button class="quick-btn" onclick="sendQuickMsg('🛠️ محتاج دعم فني لماكينة التذاكر (TVM) / البوابات')">🛠️ عطل ماكينة / بوابة</button>
+      <button class="quick-btn" onclick="sendQuickMsg('💵 مطلوب توفير فكة عاجل بالشباك')">💵 نقص فكة</button>
+      <button class="quick-btn" onclick="sendQuickMsg('🆘 محتاج مساعدة / سوبر فايزر في المحطة حالاً')">🆘 محتاج دعم</button>
+    </div>
+
     <div class="composer">
       <button class="icon-btn danger" title="بلاغ عطل / طوارئ جاهز" onclick="openEmergencyModal()">🚨</button>
       <button class="icon-btn" title="إرفاق صورة" onclick="document.getElementById('imageInput').click()">📷</button>
@@ -214,6 +262,22 @@
       <button id="voiceBtn" class="icon-btn" title="تسجيل صوتي" onclick="toggleVoiceRecord()">🎤</button>
       <input id="msgInput" type="text" placeholder="اكتب رسالتك..." onkeydown="handleTypingKey(event)" />
       <button class="btn-primary" style="width:auto;" onclick="sendNormalMessage()">إرسال</button>
+    </div>
+  </div>
+
+  <!-- نافذة استعادة كلمة المرور -->
+  <div id="resetModal" class="modal-backdrop hidden">
+    <div class="modal small-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; color:var(--primary)">🔑 استعادة كلمة المرور</h3>
+        <button class="icon-btn" onclick="closeResetModal()">✕</button>
+      </div>
+      <label class="form-label">رقم الموبايل المسجل</label>
+      <input id="resetPhone" type="tel" placeholder="مثال: 01012345678" />
+      <label class="form-label">كلمة المرور الجديدة</label>
+      <input id="resetNewPassword" type="password" placeholder="4 أحرف فأكثر" />
+      <div id="resetMsg" class="error-msg"></div>
+      <button class="btn-primary" onclick="doResetPassword()">تغيير كلمة المرور</button>
     </div>
   </div>
 
@@ -292,7 +356,7 @@
         <button class="icon-btn" onclick="window.print()">🖨️ طباعة / PDF</button>
       </div>
       <h4>إدارة الموظفين</h4>
-      <div class="table-wrap"><table id="usersTable"><thead><tr><th>الاسم</th><th>المحطة</th><th>الدور</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody></tbody></table></div>
+      <div class="table-wrap"><table id="usersTable"><thead><tr><th>الاسم</th><th>الموبايل</th><th>الوظيفة</th><th>المحطة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody></tbody></table></div>
       <h4 style="margin-top:16px;">سجل الأحداث الأمني (Audit Log)</h4>
       <div class="table-wrap"><table id="auditTable"><thead><tr><th>الحدث</th><th>المستخدم</th><th>التفاصيل</th><th>الوقت</th></tr></thead><tbody></tbody></table></div>
     </div>
@@ -300,6 +364,28 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
+    const JOB_TITLES = {
+      cashier:             { label: 'صراف تذاكر', color: '#0288d1' },
+      senior_cashier:      { label: 'صراف أول / سينيور', color: '#1565c0' },
+      ticket_supervisor:   { label: 'رئيس صرافين', color: '#283593' },
+      station_master:      { label: 'ناظر محطة', color: '#ef6c00' },
+      assistant_master:    { label: 'معاون ناظر', color: '#fb8c00' },
+      supervisor:          { label: 'سوبر فايزر', color: '#7b1fa2' },
+      driver:              { label: 'قائد قطار', color: '#2e7d32' },
+      platform_controller: { label: 'مراقب رصيف', color: '#00897b' },
+      ticket_inspector:    { label: 'مفتش تذاكر', color: '#546e7a' },
+      it_support:          { label: 'دعم فني', color: '#00acc1' },
+      maintenance:         { label: 'صيانة', color: '#6d4c41' },
+      signals_tech:        { label: 'إشارات واتصالات', color: '#c2185b' },
+      electrical_tech:     { label: 'كهرباء وطاقة', color: '#f9a825' },
+      security:            { label: 'أمن المحطة', color: '#37474f' },
+      safety:              { label: 'سلامة وصحة مهنية', color: '#c62828' },
+      customer_service:    { label: 'خدمة عملاء', color: '#d81b60' },
+      medical:             { label: 'إسعاف / طوارئ', color: '#e53935' },
+      occ_controller:      { label: 'تحكم مركزي OCC', color: '#4a148c' },
+      management:          { label: 'إدارة عليا', color: '#ff8f00' }
+    };
+
     const STATIONS = [
       {
         group: 'الخط الأول (حلوان - المرج الجديدة)',
@@ -332,6 +418,7 @@
         ]
       }
     ];
+
     let token = localStorage.getItem('metro_token') || null;
     let currentUser = null;
     let currentStation = 'حلوان';
@@ -404,6 +491,8 @@
       const body = {
         name: document.getElementById('regName').value.trim(),
         username: document.getElementById('regUsername').value.trim(),
+        phone: document.getElementById('regPhone').value.trim(),
+        jobTitle: document.getElementById('regJobTitle').value,
         password: document.getElementById('regPassword').value,
         homeStation: document.getElementById('regStation').value,
         accessCode: document.getElementById('regCode').value.trim()
@@ -417,6 +506,32 @@
       token = data.token;
       localStorage.setItem('metro_token', token);
       initApp(data.user);
+    }
+
+    function openResetModal() {
+      document.getElementById('resetMsg').textContent = '';
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+    async function doResetPassword() {
+      const phone = document.getElementById('resetPhone').value.trim();
+      const newPassword = document.getElementById('resetNewPassword').value;
+      const msgEl = document.getElementById('resetMsg');
+      msgEl.className = 'error-msg';
+      const res = await fetch('/api/reset-password', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, newPassword })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msgEl.textContent = data.error;
+        return;
+      }
+      msgEl.className = 'success-msg';
+      msgEl.textContent = data.message;
+      setTimeout(() => closeResetModal(), 1800);
     }
 
     function logout() {
@@ -475,11 +590,12 @@
     function initApp(user) {
       currentUser = user;
       currentStation = user.homeStation;
+      const job = JOB_TITLES[user.jobTitle] || JOB_TITLES.cashier;
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
       document.getElementById('myHomeStationLabel').textContent = user.homeStation;
       document.getElementById('stationSelect').value = user.homeStation;
-      document.getElementById('userRoleLabel').textContent = user.role === 'admin' ? '(مشرف)' : '(موظف)';
+      document.getElementById('userRoleLabel').textContent = user.role === 'admin' ? `(مشرف • ${job.label})` : `(${job.label})`;
       document.getElementById('adminBtn').classList.toggle('hidden', user.role !== 'admin');
       document.getElementById('broadcastBtn').classList.toggle('hidden', user.role !== 'admin');
 
@@ -565,6 +681,10 @@
           }
         }
 
+        const jobInfo = JOB_TITLES[m.senderJobTitle] || JOB_TITLES.cashier;
+        const jobBadge = `<span class="job-badge" style="background:${jobInfo.color}">${jobInfo.label}</span>`;
+        const adminBadge = m.senderRole === 'admin' ? '<span class="role-badge" style="background:#1e88e5">مشرف</span>' : '';
+
         const mediaHtml = m.mediaType === 'image' ? `<div class="msg-media"><img src="${m.mediaData}" onclick="window.open('${m.mediaData}')" /></div>`
           : m.mediaType === 'audio' ? `<div class="msg-media"><audio controls src="${m.mediaData}"></audio></div>` : '';
 
@@ -573,7 +693,7 @@
 
         div.innerHTML = `
           <div class="msg-head">
-            <span><span class="sender-name">${m.senderName}</span>${m.senderRole === 'admin' ? '<span class="role-badge">مشرف</span>' : ''} • ${m.station}</span>
+            <span><span class="sender-name">${m.senderName}</span>${adminBadge}${jobBadge} • ${m.station}</span>
             <span>${m.type === 'emergency' ? '🚨 طوارئ' : m.type === 'broadcast' ? '📢 إعلان عام' : ''}</span>
           </div>
           ${replyHtml}
@@ -626,6 +746,10 @@
       sendPayload({ text, type: 'normal' });
       input.value = '';
       socket.emit('typing', { station: currentStation, isTyping: false });
+    }
+
+    function sendQuickMsg(text) {
+      sendPayload({ text, type: 'normal' });
     }
 
     function openEmergencyModal() {
@@ -721,12 +845,15 @@
       document.getElementById('statOnline').textContent = stats.onlineTotal || 0;
 
       const uData = await uRes.json();
-      document.querySelector('#usersTable tbody').innerHTML = (uData.users || []).map(u => `
+      document.querySelector('#usersTable tbody').innerHTML = (uData.users || []).map(u => {
+        const job = JOB_TITLES[u.jobTitle] || { label: u.jobTitle || '-' };
+        return `
         <tr>
-          <td>${u.name}</td><td>${u.homeStation}</td><td>${u.role}</td>
+          <td>${u.name}</td><td>${u.phone || '-'}</td><td>${job.label}</td><td>${u.homeStation}</td>
           <td>${u.isActive ? 'نشط' : 'موقوف'}</td>
           <td><button class="icon-btn" onclick="toggleUser(${u.id}, ${u.isActive ? 0 : 1})">${u.isActive ? 'إيقاف' : 'تفعيل'}</button></td>
-        </tr>`).join('');
+        </tr>`;
+      }).join('');
 
       const aData = await aRes.json();
       document.querySelector('#auditTable tbody').innerHTML = (aData.logs || []).map(l => `
