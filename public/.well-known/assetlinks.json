@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.railway.up.metro_chat_production.twa",
+        "sha256_cert_fingerprints": ["36:B5:0B:68:36:87:0A:B5:7B:4E:66:D7:A4:2C:8D:45:91:39:04:1D:81:A4:6B:BB:C4:A4:3E:2D:63:CF:A1:14"]
+      }
+    }]
