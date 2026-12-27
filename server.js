@@ -27,18 +27,16 @@ const authLimiter = rateLimit({
   max: 10, // أقصى حد 10 محاولات
   message: { error: 'تم حظر المحاولات مؤقتاً بسبب التكرار. حاول بعد 5 دقائق.' }
 });
-
 // دالة تنظيف النصوص لمنع ثغرة XSS
 function sanitizeText(str) {
   if (!str) return '';
   return String(str)
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
-    .replace(/'/g, ''');
 }
-
 // إعداد قاعدة البيانات SQLite (يدعم مسار Railway Volume عبر متغير DB_PATH)
 const dbPath = process.env.DB_PATH || path.join(__dirname, 'metro.db');
 const db = new sqlite3.Database(dbPath, (err) => {
