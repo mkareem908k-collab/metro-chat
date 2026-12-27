@@ -60,6 +60,8 @@
     button.btn-link { background: transparent; border: none; color: var(--primary); font-size: 13px; cursor: pointer; text-align: center; padding: 6px; margin: 2px 0; }
     .error-msg { color: #ff5252; font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
     .success-msg { color: var(--primary); font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
+    .id-upload-box { background: rgba(0, 168, 132, 0.08); border: 1px dashed var(--primary); padding: 10px; border-radius: 10px; margin: 6px 0; font-size: 12px; color: var(--muted); }
+    .id-preview { max-width: 100%; max-height: 120px; border-radius: 8px; margin-top: 6px; display: block; }
 
     /* WhatsApp Web Full-Screen Split Layout */
     .wa-wrapper { display: flex; width: 100vw; height: 100vh; background: var(--bg); overflow: hidden; }
@@ -244,7 +246,7 @@
 
     /* Modals */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; justify-content: center; align-items: center; padding: 12px; z-index: 99; }
-    .modal { width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; background: var(--header-bg); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .modal { width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto; background: var(--header-bg); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
     .modal.small-modal { max-width: 420px; }
     .form-label { font-size: 12px; color: var(--muted); display: block; margin-top: 6px; }
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
@@ -283,6 +285,7 @@
       <input id="regName" type="text" placeholder="الاسم بالكامل" />
       <input id="regUsername" type="text" placeholder="اسم المستخدم (بالإنجليزية - غير مكرر)" />
       <input id="regPhone" type="tel" placeholder="رقم الموبايل المصري (مثال: 01012345678)" />
+      <input id="regEmpId" type="text" placeholder="رقم الكارنيه الوظيفي أو الرقم القومي (لإثبات الهوية)" />
       <input id="regPassword" type="password" placeholder="كلمة المرور (4 أحرف فأكثر)" />
       <select id="regJobTitle">
         <optgroup label="التذاكر والشباك">
@@ -316,6 +319,13 @@
         </optgroup>
       </select>
       <select id="regStation"></select>
+
+      <div class="id-upload-box">
+        <div>🪪 <b>إثبات الهوية (لمنع انتحال الشخصية):</b> أرفق صورة كارنيه العمل أو البطاقة</div>
+        <input id="regIdImage" type="file" accept="image/*" onchange="previewIdImage(event)" style="margin:6px 0 0 0; padding:6px;" />
+        <img id="regIdPreview" class="id-preview hidden" alt="معاينة إثبات الهوية" />
+      </div>
+
       <input id="regCode" type="password" placeholder="كود التفعيل" />
 
       <button class="btn-primary" onclick="doDirectRegister()">إنشاء الحساب والدخول</button>
@@ -391,7 +401,7 @@
       <div class="quick-bar">
         <button class="quick-btn" onclick="sendQuickMsg('🛠️ محتاج دعم فني لماكينة التذاكر (TVM) / البوابات')">🛠️ عطل ماكينة / بوابة</button>
         <button class="quick-btn" onclick="sendQuickMsg('💵 مطلوب توفير فكة عاجل بالشباك')">💵 نقص فكة</button>
-        <button class="quick-btn" onclick="sendQuickMsg('🆘 محتاج مساعدة / سوبر فايزر في المحطة حالاً')">🆘 محتاج دعم</button>
+        <button class="quick-btn" onclick="openSupportModal()">🆘 محتاج دعم</button>
       </div>
 
       <div class="composer">
@@ -405,7 +415,22 @@
     </main>
   </div>
 
-  <!-- نافذة استعادة كلمة المرور (بدون SMS) -->
+  <!-- نافذة طلب دعم محدد لوظيفة -->
+  <div id="supportModal" class="modal-backdrop hidden">
+    <div class="modal small-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; color:var(--primary)">🆘 طلب دعم موجه</h3>
+        <button class="icon-btn" onclick="closeSupportModal()">✕</button>
+      </div>
+      <label class="form-label">اختر الوظيفة المطلوب منها الدعم:</label>
+      <select id="supportTargetJob"></select>
+      <label class="form-label">تفاصيل إضافية (اختياري):</label>
+      <input id="supportNote" type="text" placeholder="مثال: تعال عند شباك 2 أو رصيف 1..." />
+      <button class="btn-primary" onclick="submitSupportRequest()">إرسال طلب الدعم فوراً</button>
+    </div>
+  </div>
+
+  <!-- نافذة استعادة كلمة المرور -->
   <div id="resetModal" class="modal-backdrop hidden">
     <div class="modal small-modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -491,7 +516,7 @@
         <button class="icon-btn info" onclick="exportCSV()">📥 تصدير تقرير المحطة (CSV/Excel)</button>
         <button class="icon-btn" onclick="window.print()">🖨️ طباعة / PDF</button>
       </div>
-      <h4>إدارة الموظفين</h4>
+      <h4>إدارة الموظفين والتحقق من الهوية</h4>
       <div class="table-wrap"><table id="usersTable"><thead><tr><th>الاسم</th><th>الموبايل</th><th>الوظيفة</th><th>المحطة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody></tbody></table></div>
       <h4 style="margin-top:16px;">سجل الأحداث الأمني (Audit Log)</h4>
       <div class="table-wrap"><table id="auditTable"><thead><tr><th>الحدث</th><th>المستخدم</th><th>التفاصيل</th><th>الوقت</th></tr></thead><tbody></tbody></table></div>
@@ -570,6 +595,20 @@
     let mediaRecorder = null;
     let audioChunks = [];
     let isRecording = false;
+    let regIdImageData = '';
+
+    function previewIdImage(e) {
+      const file = e.target.files[0];
+      const prev = document.getElementById('regIdPreview');
+      if (!file) { regIdImageData = ''; prev.classList.add('hidden'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        regIdImageData = reader.result;
+        prev.src = regIdImageData;
+        prev.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
 
     function populateRegStations() {
       const sel = document.getElementById('regStation');
@@ -675,13 +714,18 @@
         name: document.getElementById('regName').value.trim(),
         username: document.getElementById('regUsername').value.trim(),
         phone: document.getElementById('regPhone').value.trim(),
+        employeeId: document.getElementById('regEmpId').value.trim(),
+        idImage: regIdImageData,
         jobTitle: document.getElementById('regJobTitle').value,
         password: document.getElementById('regPassword').value,
         homeStation: document.getElementById('regStation').value,
         accessCode: document.getElementById('regCode').value.trim()
       };
-      if (!body.name || !body.username || !body.phone || !body.password || !body.accessCode) {
-        return errEl.textContent = 'يرجى ملء جميع الحقول أولاً';
+      if (!body.name || !body.username || !body.phone || !body.employeeId || !body.password || !body.accessCode) {
+        return errEl.textContent = 'يرجى ملء جميع الحقول بما فيها رقم الكارنيه الوظيفي/القومي';
+      }
+      if (!body.idImage) {
+        return errEl.textContent = 'يرجى إرفاق صورة كارنيه العمل أو البطاقة لإثبات الهوية';
       }
       const res = await fetch('/api/register', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -919,6 +963,32 @@
     }
 
     function sendQuickMsg(text) { sendPayload({ text, type: 'normal' }); }
+
+    function openSupportModal() {
+      const sel = document.getElementById('supportTargetJob');
+      if (sel.options.length === 0) {
+        Object.entries(JOB_TITLES).forEach(([key, info]) => {
+          const opt = document.createElement('option');
+          opt.value = key;
+          opt.textContent = info.label;
+          sel.appendChild(opt);
+        });
+      }
+      document.getElementById('supportNote').value = '';
+      document.getElementById('supportModal').classList.remove('hidden');
+    }
+    function closeSupportModal() {
+      document.getElementById('supportModal').classList.add('hidden');
+    }
+    function submitSupportRequest() {
+      const jobKey = document.getElementById('supportTargetJob').value;
+      const jobLabel = (JOB_TITLES[jobKey] && JOB_TITLES[jobKey].label) || jobKey;
+      const note = document.getElementById('supportNote').value.trim();
+      let msg = `🆘 طلب دعم عاجل — مطلوب: @${jobLabel} في المحطة حالاً`;
+      if (note) msg += `\n📝 التفاصيل: ${note}`;
+      sendPayload({ text: msg, type: 'normal' });
+      closeSupportModal();
+    }
 
     function openEmergencyModal() {
       document.getElementById('emgTrain').value = '';
