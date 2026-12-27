@@ -52,10 +52,12 @@
     input, select, textarea, button { width: 100%; padding: 11px; margin: 6px 0; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 14px; }
     button.btn-primary { background: var(--primary); color: #fff; border: none; font-weight: bold; cursor: pointer; }
     button.btn-primary:hover { background: var(--primary-hover); }
+    button.btn-info { background: var(--info); color: #fff; border: none; font-weight: bold; cursor: pointer; }
     button.btn-danger { background: var(--danger); color: #fff; border: none; font-weight: bold; cursor: pointer; }
     button.btn-link { background: transparent; border: none; color: var(--info); font-size: 13px; cursor: pointer; text-align: center; padding: 6px; margin: 2px 0; }
     .error-msg { color: #ff5252; font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
     .success-msg { color: #4caf50; font-size: 13px; text-align: center; margin: 6px 0; font-weight: bold; }
+    .otp-box { background: rgba(30, 136, 229, 0.12); border: 1px dashed var(--info); padding: 10px; border-radius: 10px; margin: 8px 0; }
 
     /* Main App Layout */
     .app-shell { width: 100%; max-width: 720px; height: 100vh; display: flex; flex-direction: column; background: var(--card); border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
@@ -138,6 +140,9 @@
 </head>
 <body>
 
+  <!-- عنصر غير مرئي لـ reCAPTCHA الخاص بـ Firebase SMS -->
+  <div id="recaptcha-container"></div>
+
   <!-- شاشة تسجيل الدخول / إنشاء حساب -->
   <div id="authScreen" class="auth-container">
     <div class="logo-box">
@@ -198,10 +203,18 @@
       </select>
       <select id="regStation"></select>
       <input id="regCode" type="password" placeholder="كود التفعيل" />
-      <button class="btn-primary" onclick="doRegister()">إنشاء الحساب والدخول</button>
+
+      <button id="sendRegOtpBtn" class="btn-info" onclick="sendRegOTP()">📩 إرسال كود التحقق (SMS)</button>
+
+      <div id="regOtpBox" class="otp-box hidden">
+        <div style="font-size:12px; margin-bottom:4px;">تم إرسال كود من 6 أرقام في رسالة SMS إلى موبايلك:</div>
+        <input id="regOtpCode" type="text" maxlength="6" placeholder="أدخل كود التحقق (6 أرقام)" />
+        <button class="btn-primary" onclick="verifyRegOtpAndRegister()">تأكيد الكود وإنشاء الحساب</button>
+      </div>
     </div>
 
     <div id="authError" class="error-msg"></div>
+    <div id="authSuccess" class="success-msg"></div>
   </div>
 
   <!-- الواجهة الرئيسية -->
@@ -265,19 +278,25 @@
     </div>
   </div>
 
-  <!-- نافذة استعادة كلمة المرور -->
+  <!-- نافذة استعادة كلمة المرور عبر SMS -->
   <div id="resetModal" class="modal-backdrop hidden">
     <div class="modal small-modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <h3 style="margin:0; color:var(--primary)">🔑 استعادة كلمة المرور</h3>
+        <h3 style="margin:0; color:var(--primary)">🔑 استعادة كلمة المرور عبر SMS</h3>
         <button class="icon-btn" onclick="closeResetModal()">✕</button>
       </div>
       <label class="form-label">رقم الموبايل المسجل</label>
       <input id="resetPhone" type="tel" placeholder="مثال: 01012345678" />
-      <label class="form-label">كلمة المرور الجديدة</label>
-      <input id="resetNewPassword" type="password" placeholder="4 أحرف فأكثر" />
+      <button id="sendResetOtpBtn" class="btn-info" onclick="sendResetOTP()">📩 إرسال كود التحقق (SMS)</button>
+
+      <div id="resetOtpBox" class="otp-box hidden">
+        <label class="form-label">كود التحقق (6 أرقام)</label>
+        <input id="resetOtpCode" type="text" maxlength="6" placeholder="أدخل الكود المرسل إليك" />
+        <label class="form-label">كلمة المرور الجديدة</label>
+        <input id="resetNewPassword" type="password" placeholder="4 أحرف فأكثر" />
+        <button class="btn-primary" onclick="verifyResetOtpAndSave()">تأكيد الكود وتغيير كلمة المرور</button>
+      </div>
       <div id="resetMsg" class="error-msg"></div>
-      <button class="btn-primary" onclick="doResetPassword()">تغيير كلمة المرور</button>
     </div>
   </div>
 
@@ -362,8 +381,46 @@
     </div>
   </div>
 
+  <!-- Socket.io & Firebase Compat SDK -->
   <script src="/socket.io/socket.io.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script>
+    // إعدادات Firebase الخاصة بمشروع metro-chat
+    const firebaseConfig = {
+      apiKey: "AIzaSyCSZLysAKAue1xgoy_GvmbfMUgAnGQvjV8",
+      authDomain: "metro-chat-5745c.firebaseapp.com",
+      projectId: "metro-chat-5745c",
+      storageBucket: "metro-chat-5745c.firebasestorage.app",
+      messagingSenderId: "46844774477",
+      appId: "1:46844774477:web:c62fb4c198e6258db5f404",
+      measurementId: "G-74NMG08R7T"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const fbAuth = firebase.auth();
+    fbAuth.languageCode = 'ar';
+
+    let recaptchaVerifier = null;
+    let regConfirmationResult = null;
+    let resetConfirmationResult = null;
+
+    function getRecaptcha() {
+      if (!recaptchaVerifier) {
+        recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+          size: 'invisible'
+        });
+      }
+      return recaptchaVerifier;
+    }
+
+    function formatEgyptPhone(raw) {
+      let p = raw.trim().replace(/\s+/g, '');
+      if (p.startsWith('+20')) return p;
+      if (p.startsWith('01')) return '+20' + p.slice(1);
+      if (p.startsWith('1')) return '+20' + p;
+      return p;
+    }
+
     const JOB_TITLES = {
       cashier:             { label: 'صراف تذاكر', color: '#0288d1' },
       senior_cashier:      { label: 'صراف أول / سينيور', color: '#1565c0' },
@@ -471,6 +528,7 @@
       document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
       document.getElementById('registerForm').classList.toggle('hidden', tab !== 'register');
       document.getElementById('authError').textContent = '';
+      document.getElementById('authSuccess').textContent = '';
     }
 
     async function doLogin() {
@@ -487,7 +545,51 @@
       initApp(data.user);
     }
 
-    async function doRegister() {
+    async function sendRegOTP() {
+      const errEl = document.getElementById('authError');
+      const okEl = document.getElementById('authSuccess');
+      errEl.textContent = '';
+      okEl.textContent = '';
+
+      const name = document.getElementById('regName').value.trim();
+      const username = document.getElementById('regUsername').value.trim();
+      const phone = document.getElementById('regPhone').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const code = document.getElementById('regCode').value.trim();
+
+      if (!name || !username || !phone || !password || !code) {
+        return errEl.textContent = 'يرجى ملء جميع الحقول أولاً قبل طلب كود التحقق';
+      }
+
+      const fullPhone = formatEgyptPhone(phone);
+      try {
+        document.getElementById('sendRegOtpBtn').disabled = true;
+        document.getElementById('sendRegOtpBtn').textContent = 'جاري إرسال الكود...';
+        regConfirmationResult = await fbAuth.signInWithPhoneNumber(fullPhone, getRecaptcha());
+        document.getElementById('regOtpBox').classList.remove('hidden');
+        okEl.textContent = 'تم إرسال كود SMS بنجاح إلى ' + fullPhone;
+      } catch (e) {
+        console.error(e);
+        errEl.textContent = 'فشل إرسال SMS: ' + (e.message || 'تأكد من صحة الرقم وإضافة الدومين في Firebase');
+      } finally {
+        document.getElementById('sendRegOtpBtn').disabled = false;
+        document.getElementById('sendRegOtpBtn').textContent = '📩 إعادة إرسال كود التحقق (SMS)';
+      }
+    }
+
+    async function verifyRegOtpAndRegister() {
+      const errEl = document.getElementById('authError');
+      errEl.textContent = '';
+      const otpCode = document.getElementById('regOtpCode').value.trim();
+      if (!regConfirmationResult) return errEl.textContent = 'اضغط إرسال كود التحقق أولاً';
+      if (!otpCode) return errEl.textContent = 'أدخل كود التحقق المكون من 6 أرقام';
+
+      try {
+        await regConfirmationResult.confirm(otpCode);
+      } catch (e) {
+        return errEl.textContent = 'كود التحقق غير صحيح أو منتهي الصلاحية';
+      }
+
       const body = {
         name: document.getElementById('regName').value.trim(),
         username: document.getElementById('regUsername').value.trim(),
@@ -502,7 +604,7 @@
         body: JSON.stringify(body)
       });
       const data = await res.json();
-      if (!res.ok) return document.getElementById('authError').textContent = data.error;
+      if (!res.ok) return errEl.textContent = data.error;
       token = data.token;
       localStorage.setItem('metro_token', token);
       initApp(data.user);
@@ -510,25 +612,58 @@
 
     function openResetModal() {
       document.getElementById('resetMsg').textContent = '';
+      document.getElementById('resetOtpBox').classList.add('hidden');
       document.getElementById('resetModal').classList.remove('hidden');
     }
     function closeResetModal() {
       document.getElementById('resetModal').classList.add('hidden');
     }
-    async function doResetPassword() {
+
+    async function sendResetOTP() {
+      const msgEl = document.getElementById('resetMsg');
+      msgEl.className = 'error-msg';
+      msgEl.textContent = '';
       const phone = document.getElementById('resetPhone').value.trim();
+      if (!phone) return msgEl.textContent = 'أدخل رقم الموبايل المسجل أولاً';
+
+      const fullPhone = formatEgyptPhone(phone);
+      try {
+        document.getElementById('sendResetOtpBtn').disabled = true;
+        document.getElementById('sendResetOtpBtn').textContent = 'جاري إرسال الكود...';
+        resetConfirmationResult = await fbAuth.signInWithPhoneNumber(fullPhone, getRecaptcha());
+        document.getElementById('resetOtpBox').classList.remove('hidden');
+        msgEl.className = 'success-msg';
+        msgEl.textContent = 'تم إرسال كود SMS إلى ' + fullPhone;
+      } catch (e) {
+        msgEl.textContent = 'فشل إرسال SMS: ' + (e.message || 'تأكد من صحة الرقم');
+      } finally {
+        document.getElementById('sendResetOtpBtn').disabled = false;
+        document.getElementById('sendResetOtpBtn').textContent = '📩 إعادة إرسال كود التحقق (SMS)';
+      }
+    }
+
+    async function verifyResetOtpAndSave() {
+      const phone = document.getElementById('resetPhone').value.trim();
+      const otpCode = document.getElementById('resetOtpCode').value.trim();
       const newPassword = document.getElementById('resetNewPassword').value;
       const msgEl = document.getElementById('resetMsg');
       msgEl.className = 'error-msg';
+
+      if (!resetConfirmationResult) return msgEl.textContent = 'اطلب كود التحقق أولاً';
+      if (!otpCode || !newPassword) return msgEl.textContent = 'أدخل الكود وكلمة المرور الجديدة';
+
+      try {
+        await resetConfirmationResult.confirm(otpCode);
+      } catch (e) {
+        return msgEl.textContent = 'كود التحقق غير صحيح';
+      }
+
       const res = await fetch('/api/reset-password', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, newPassword })
       });
       const data = await res.json();
-      if (!res.ok) {
-        msgEl.textContent = data.error;
-        return;
-      }
+      if (!res.ok) return msgEl.textContent = data.error;
       msgEl.className = 'success-msg';
       msgEl.textContent = data.message;
       setTimeout(() => closeResetModal(), 1800);
