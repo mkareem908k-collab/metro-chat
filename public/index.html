@@ -430,7 +430,7 @@
     </div>
   </div>
 
-  <!-- نافذة استعادة كلمة المرور -->
+  <!-- نافذة استعادة كلمة المرور (برقم الموبايل + رقم الكارنيه الوظيفي) -->
   <div id="resetModal" class="modal-backdrop hidden">
     <div class="modal small-modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -439,9 +439,11 @@
       </div>
       <label class="form-label">رقم الموبايل المسجل</label>
       <input id="resetPhone" type="tel" placeholder="مثال: 01012345678" />
+      <label class="form-label">رقم الكارنيه الوظيفي أو الرقم القومي</label>
+      <input id="resetEmpId" type="text" placeholder="نفس الرقم المسجل عند إنشاء الحساب" />
       <label class="form-label">كلمة المرور الجديدة</label>
       <input id="resetNewPassword" type="password" placeholder="4 أحرف فأكثر" />
-      <button class="btn-primary" onclick="doDirectReset()">تغيير كلمة المرور</button>
+      <button class="btn-primary" onclick="doDirectReset()">تحقق وتغيير كلمة المرور</button>
       <div id="resetMsg" class="error-msg"></div>
     </div>
   </div>
@@ -746,13 +748,19 @@
 
     async function doDirectReset() {
       const phone = document.getElementById('resetPhone').value.trim();
+      const employeeId = document.getElementById('resetEmpId').value.trim();
       const newPassword = document.getElementById('resetNewPassword').value;
       const msgEl = document.getElementById('resetMsg');
       msgEl.className = 'error-msg';
-      if (!phone || !newPassword) return msgEl.textContent = 'أدخل رقم الموبايل وكلمة المرور الجديدة';
+      if (!phone || !employeeId || !newPassword) {
+        return msgEl.textContent = 'أدخل رقم الموبايل ورقم الكارنيه الوظيفي وكلمة المرور الجديدة';
+      }
+      if (newPassword.length < 4) {
+        return msgEl.textContent = 'كلمة المرور يجب أن تكون 4 أحرف على الأقل';
+      }
       const res = await fetch('/api/reset-password', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, newPassword })
+        body: JSON.stringify({ phone, employeeId, newPassword })
       });
       const data = await res.json();
       if (!res.ok) return msgEl.textContent = data.error;
