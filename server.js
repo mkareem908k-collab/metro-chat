@@ -18,26 +18,31 @@ const JWT_SECRET = process.env.JWT_SECRET || 'metro_super_secret_jwt_key_2026_!@
 const EMPLOYEE_CODE = process.env.EMPLOYEE_CODE || 'METRO2026';
 const ADMIN_CODE = process.env.ADMIN_CODE || 'ADMIN2026';
 
+// شرط كلمة المرور القوية: 8 أحرف على الأقل + حرف كبير + حرف صغير + رقم
+const STRONG_PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'allow' }));
 
-// حماية من الـ Brute Force على تسجيل الدخول والتسجيل
+// حماية من الـ Brute Force
 const authLimiter = rateLimit({
-  windowMs: 5 * 60 * 1000, // 5 دقائق
-  max: 10, // أقصى حد 10 محاولات
+  windowMs: 5 * 60 * 1000,
+  max: 15,
   message: { error: 'تم حظر المحاولات مؤقتاً بسبب التكرار. حاول بعد 5 دقائق.' }
 });
+
 // دالة تنظيف النصوص لمنع ثغرة XSS
 function sanitizeText(str) {
   if (!str) return '';
   return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/"/g, '"')
+    .replace(/'/g, ''');
 }
-// إعداد قاعدة البيانات SQLite (يدعم مسار Railway Volume عبر متغير DB_PATH)
+
+// إعداد قاعدة البيانات SQLite
 const dbPath = process.env.DB_PATH || path.join(__dirname, 'metro.db');
 const db = new sqlite3.Database(dbPath, (err) => {
   if (err) console.error('Database error:', err);
@@ -45,7 +50,6 @@ const db = new sqlite3.Database(dbPath, (err) => {
 });
 
 db.serialize(() => {
-  // جدول المستخدمين (محدّث برقم الموبايل، رقم الكارنيه الوظيفي، صورة الهوية، والمسمى الوظيفي)
   db.run(`CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -61,13 +65,11 @@ db.serialize(() => {
     createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
 
-  // لإضافة الأعمدة الجديدة لقاعدة البيانات الحالية تلقائياً بدون مسح المستخدمين القدامى
   db.run(`ALTER TABLE users ADD COLUMN phone TEXT UNIQUE`, () => {});
   db.run(`ALTER TABLE users ADD COLUMN employeeId TEXT UNIQUE`, () => {});
   db.run(`ALTER TABLE users ADD COLUMN idImage TEXT`, () => {});
   db.run(`ALTER TABLE users ADD COLUMN jobTitle TEXT DEFAULT 'cashier'`, () => {});
 
-  // جدول الرسائل والبلاغات
   db.run(`CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     station TEXT NOT NULL,
@@ -78,8 +80,8 @@ db.serialize(() => {
     text TEXT,
     mediaType TEXT,
     mediaData TEXT,
-    type TEXT DEFAULT 'normal', -- 'normal', 'emergency', 'broadcast'
-    status TEXT DEFAULT 'pending', -- 'pending', 'in_progress', 'resolved' (للطوارئ)
+    type TEXT DEFAULT 'normal',
+    status TEXT DEFAULT 'pending',
     replyToId INTEGER,
     replyToSender TEXT,
     replyToText TEXT,
@@ -87,10 +89,8 @@ db.serialize(() => {
     dateISO TEXT NOT NULL
   )`);
 
-  // إضافة عمود المسمى الوظيفي للرسائل القديمة تلقائياً
   db.run(`ALTER TABLE messages ADD COLUMN senderJobTitle TEXT DEFAULT 'cashier'`, () => {});
 
-  // جدول سجل الأحداث الأمني (Audit Log)
   db.run(`CREATE TABLE IF NOT EXISTS audit_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     action TEXT NOT NULL,
@@ -99,11 +99,10 @@ db.serialize(() => {
     timestamp TEXT NOT NULL
   )`);
 
-  // جدول حالة الخطوط الثلاثة (Status Ticker)
   db.run(`CREATE TABLE IF NOT EXISTS line_status (
     lineId INTEGER PRIMARY KEY,
     lineName TEXT NOT NULL,
-    status TEXT DEFAULT 'normal', -- 'normal', 'slow', 'emergency'
+    status TEXT DEFAULT 'normal',
     note TEXT DEFAULT '',
     updatedAt TEXT
   )`, () => {
@@ -139,7 +138,7 @@ function authenticateToken(req, res, next) {
     if (err) return res.status(403).json({ error: 'جلسة الدخول منتهية، يرجى تسجيل الدخول مجدداً' });
     db.get(`SELECT id, name, username, phone, employeeId, homeStation, jobTitle, role, isActive FROM users WHERE id = ?`, [payload.id], (e, user) => {
       if (e || !user || !user.isActive) {
-        return res.status(403).json({ error: 'هذا الحساب غير متاح أو تم إيقافه' });
+        return res.status(403).json({ error: 'هذا الحساب غير متاح أو في انتظار مراجعة المشرف' });
       }
       req.user = user;
       next();
@@ -155,10 +154,10 @@ app.post('/api/register', authLimiter, async (req, res) => {
     return res.status(400).json({ error: 'يرجى ملء جميع الحقول بما في ذلك رقم الموبايل ورقم الكارنيه الوظيفي' });
   }
   if (!idImage) {
-    return res.status(400).json({ error: 'يرجى إرفاق صورة كارنيه العمل أو البطاقة لإثبات الهوية' });
+    return res.status(400).json({ error: 'يرجى إرفاق صورة كارنيه العمل أو البطاقة ليتم مراجعتها من المشرف' });
   }
-  if (password.length < 4) {
-    return res.status(400).json({ error: 'كلمة المرور يجب ألا تقل عن 4 أحرف' });
+  if (!STRONG_PASSWORD_REGEX.test(password)) {
+    return res.status(400).json({ error: 'كلمة المرور ضعيفة! يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف كبير (A-Z)، حرف صغير (a-z)، ورقم (0-9).' });
   }
 
   let role = 'employee';
@@ -175,9 +174,13 @@ app.post('/api/register', authLimiter, async (req, res) => {
     const cleanEmployeeId = sanitizeText(employeeId.trim());
     const hashed = await bcrypt.hash(password, 10);
 
+    // الموظف العادي بيسجل بحالة isActive = 0 (انتظار مراجعة المشرف للكارنيه)
+    // المشرف بيدخل مباشرة isActive = 1
+    const isActive = role === 'admin' ? 1 : 0;
+
     db.run(
-      `INSERT INTO users (name, username, phone, employeeId, idImage, password, homeStation, jobTitle, role) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [cleanName, cleanUsername, cleanPhone, cleanEmployeeId, idImage, hashed, homeStation, jobTitle, role],
+      `INSERT INTO users (name, username, phone, employeeId, idImage, password, homeStation, jobTitle, role, isActive) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [cleanName, cleanUsername, cleanPhone, cleanEmployeeId, idImage, hashed, homeStation, jobTitle, role, isActive],
       function (err) {
         if (err) {
           if (err.message.includes('users.username')) {
@@ -191,9 +194,18 @@ app.post('/api/register', authLimiter, async (req, res) => {
           }
           return res.status(500).json({ error: 'حدث خطأ في السيرفر' });
         }
-        const user = { id: this.lastID, name: cleanName, username: cleanUsername, phone: cleanPhone, employeeId: cleanEmployeeId, homeStation, jobTitle, role };
+
+        const user = { id: this.lastID, name: cleanName, username: cleanUsername, phone: cleanPhone, employeeId: cleanEmployeeId, homeStation, jobTitle, role, isActive };
+        logAudit('REGISTER', cleanUsername, `طلب تسجيل جديد (${jobTitle} / ${role}) - كارنيه: ${cleanEmployeeId} - محطة: ${homeStation} - الحالة: ${isActive ? 'مفعل' : 'بانتظار مراجعة الكارنيه'}`);
+
+        if (!isActive) {
+          return res.json({
+            pending: true,
+            message: 'تم إرسال طلبك وصورة الكارنيه للمشرف بنجاح! برجاء الانتظار حتى يقبل المشرف حسابك وتقدر تدخل.'
+          });
+        }
+
         const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
-        logAudit('REGISTER', cleanUsername, `إنشاء حساب جديد (${jobTitle} / ${role}) - كارنيه: ${cleanEmployeeId} - محطة: ${homeStation}`);
         res.json({ user, token });
       }
     );
@@ -209,11 +221,10 @@ app.post('/api/login', authLimiter, (req, res) => {
   }
 
   const identifier = username.trim().toLowerCase();
-  // يسمح بالدخول باليوزر نيم أو رقم الموبايل أو رقم الكارنيه الوظيفي
   db.get(`SELECT * FROM users WHERE username = ? OR phone = ? OR employeeId = ?`, [identifier, username.trim(), username.trim()], async (err, user) => {
     if (err) return res.status(500).json({ error: 'حدث خطأ في السيرفر' });
     if (!user) return res.status(401).json({ error: 'بيانات الدخول غير صحيحة' });
-    if (!user.isActive) return res.status(403).json({ error: 'تم إيقاف هذا الحساب من قِبل الإدارة' });
+    if (!user.isActive) return res.status(403).json({ error: 'حسابك قيد المراجعة من المشرف (أو موقوف). تواصل مع المشرف لتفعيل الكارنيه.' });
 
     const match = await bcrypt.compare(password, user.password);
     if (!match) return res.status(401).json({ error: 'بيانات الدخول غير صحيحة' });
@@ -234,14 +245,14 @@ app.post('/api/login', authLimiter, (req, res) => {
   });
 });
 
-// استعادة كلمة المرور (بتتطلب رقم الموبايل + رقم الكارنيه الوظيفي/القومي مع بعض)
+// استعادة كلمة المرور (برقم الموبايل + الكارنيه الوظيفي + كلمة مرور قوية)
 app.post('/api/reset-password', authLimiter, async (req, res) => {
   const { phone, employeeId, newPassword } = req.body;
   if (!phone || !employeeId || !newPassword) {
     return res.status(400).json({ error: 'يرجى إدخال رقم الموبايل ورقم الكارنيه الوظيفي وكلمة المرور الجديدة' });
   }
-  if (newPassword.length < 4) {
-    return res.status(400).json({ error: 'كلمة المرور يجب ألا تقل عن 4 أحرف' });
+  if (!STRONG_PASSWORD_REGEX.test(newPassword)) {
+    return res.status(400).json({ error: 'كلمة المرور ضعيفة! يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف كبير (A-Z)، حرف صغير (a-z)، ورقم (0-9).' });
   }
 
   try {
@@ -277,20 +288,17 @@ app.get('/api/admin/stats', authenticateToken, (req, res) => {
 
   const todayISO = new Date().toISOString().split('T')[0];
   db.get(`SELECT COUNT(*) as totalUsers FROM users`, (e1, r1) => {
-    db.get(`SELECT COUNT(*) as todayMsgs FROM messages WHERE dateISO = ?`, [todayISO], (e2, r2) => {
-      db.get(`SELECT COUNT(*) as emergencies FROM messages WHERE type = 'emergency'`, (e3, r3) => {
-        db.get(
-          `SELECT station, COUNT(*) as cnt FROM messages GROUP BY station ORDER BY cnt DESC LIMIT 1`,
-          (e4, r4) => {
-            res.json({
-              totalUsers: r1 ? r1.totalUsers : 0,
-              todayMsgs: r2 ? r2.todayMsgs : 0,
-              emergencies: r3 ? r3.emergencies : 0,
-              topStation: r4 ? r4.station : 'لا يوجد',
-              onlineTotal: Object.keys(onlineUsers).length
-            });
-          }
-        );
+    db.get(`SELECT COUNT(*) as pendingUsers FROM users WHERE isActive = 0`, (eP, rP) => {
+      db.get(`SELECT COUNT(*) as todayMsgs FROM messages WHERE dateISO = ?`, [todayISO], (e2, r2) => {
+        db.get(`SELECT COUNT(*) as emergencies FROM messages WHERE type = 'emergency'`, (e3, r3) => {
+          res.json({
+            totalUsers: r1 ? r1.totalUsers : 0,
+            pendingUsers: rP ? rP.pendingUsers : 0,
+            todayMsgs: r2 ? r2.todayMsgs : 0,
+            emergencies: r3 ? r3.emergencies : 0,
+            onlineTotal: Object.keys(onlineUsers).length
+          });
+        });
       });
     });
   });
@@ -298,7 +306,7 @@ app.get('/api/admin/stats', authenticateToken, (req, res) => {
 
 app.get('/api/admin/users', authenticateToken, (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمشرفين فقط' });
-  db.all(`SELECT id, name, username, phone, employeeId, idImage, homeStation, jobTitle, role, isActive, createdAt FROM users ORDER BY id DESC`, (err, rows) => {
+  db.all(`SELECT id, name, username, phone, employeeId, idImage, homeStation, jobTitle, role, isActive, createdAt FROM users ORDER BY isActive ASC, id DESC`, (err, rows) => {
     if (err) return res.status(500).json({ error: 'خطأ في قراءة المستخدمين' });
     res.json({ users: rows });
   });
@@ -310,9 +318,29 @@ app.post('/api/admin/toggle-user', authenticateToken, (req, res) => {
   if (userId === req.user.id) return res.status(400).json({ error: 'لا يمكنك إيقاف حسابك الحالي' });
 
   db.run(`UPDATE users SET isActive = ? WHERE id = ?`, [isActive ? 1 : 0, userId], () => {
-    logAudit(isActive ? 'USER_ENABLED' : 'USER_DISABLED', req.user.username, `معرف الموظف: ${userId}`);
+    logAudit(isActive ? 'USER_APPROVED' : 'USER_DISABLED', req.user.username, `معرف الموظف: ${userId}`);
     res.json({ success: true });
   });
+});
+
+// إعادة تعيين كلمة مرور موظف من قِبل المشرف مباشرة
+app.post('/api/admin/reset-user-password', authenticateToken, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمشرفين فقط' });
+  const { userId, newPassword } = req.body;
+  if (!userId || !newPassword) return res.status(400).json({ error: 'بيانات ناقصة' });
+  if (!STRONG_PASSWORD_REGEX.test(newPassword)) {
+    return res.status(400).json({ error: 'كلمة المرور الجديدة ضعيفة! يجب أن تكون 8 أحرف على الأقل (حرف كبير + صغير + رقم).' });
+  }
+  try {
+    const hashed = await bcrypt.hash(newPassword, 10);
+    db.run(`UPDATE users SET password = ? WHERE id = ?`, [hashed, userId], (err) => {
+      if (err) return res.status(500).json({ error: 'خطأ في تحديث كلمة المرور' });
+      logAudit('ADMIN_PASSWORD_RESET', req.user.username, `إعادة تعيين كلمة المرور للموظف #${userId}`);
+      res.json({ success: true });
+    });
+  } catch (e) {
+    res.status(500).json({ error: 'خطأ في تشفير كلمة المرور' });
+  }
 });
 
 app.get('/api/admin/audit', authenticateToken, (req, res) => {
@@ -323,7 +351,6 @@ app.get('/api/admin/audit', authenticateToken, (req, res) => {
   });
 });
 
-// تصدير تقرير CSV
 app.get('/api/admin/export-csv', authenticateToken, (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمشرفين فقط' });
   const stationFilter = req.query.station;
@@ -348,8 +375,8 @@ app.get('/api/admin/export-csv', authenticateToken, (req, res) => {
 
 // ==================== Socket.io + حماية JWT ====================
 
-const onlineUsers = {}; // socketId -> { id, name, username, phone, station, homeStation, jobTitle, role }
-const messageTimestamps = {}; // socketId -> [timestamps] للحماية من السبام
+const onlineUsers = {};
+const messageTimestamps = {};
 
 io.use((socket, next) => {
   const token = socket.handshake.auth && socket.handshake.auth.token;
@@ -382,8 +409,6 @@ function sendLineStatuses(target = io) {
 
 io.on('connection', (socket) => {
   const user = socket.user;
-
-  // إرسال حالة الخطوط فور الاتصال
   sendLineStatuses(socket);
 
   socket.on('join_station', ({ station }) => {
@@ -411,7 +436,6 @@ io.on('connection', (socket) => {
     broadcastOnlineCount(station);
   });
 
-  // تحديث حالة الخطوط (للأدمن فقط)
   socket.on('update_line_status', ({ lineId, status, note = '' }) => {
     if (user.role !== 'admin') return;
     if (![1, 2, 3].includes(Number(lineId))) return;
@@ -431,7 +455,6 @@ io.on('connection', (socket) => {
   });
 
   socket.on('send_message', (data) => {
-    // Rate Limiting: أقصى حد 5 رسائل كل 5 ثواني
     const now = Date.now();
     if (!messageTimestamps[socket.id]) messageTimestamps[socket.id] = [];
     messageTimestamps[socket.id] = messageTimestamps[socket.id].filter((t) => now - t < 5000);
