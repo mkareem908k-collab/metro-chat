@@ -39,7 +39,7 @@ function sanitizeText(str) {
     .replace(/</g, '<')
     .replace(/>/g, '>')
     .replace(/"/g, '"')
-    .replace(/'/g, ''');
+    .replace(/'/g, "");
 }
 
 // إعداد قاعدة البيانات SQLite
